@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BuildDiary AI agents plan</title>
+<style>
+:root{--ink:#1c1917;--muted:#6b635c;--line:#e4dfda;--bg:#f8f4f1;--surface:#fff;--soft:#fdf0dc;--link:#8a4b00;--amber:#fd9a00;--me:#1c1917;--me-ink:#fff;--bad:#b42f2f;--ok:#17734a;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--ink:#faf7f5;--muted:#aaa19a;--line:#3b3531;--bg:#14110f;--surface:#211d1a;--soft:#3a2a12;--link:#ffb93b;--me:#f0e9e3;--me-ink:#1c1917;--bad:#ff8080;--ok:#4cc488;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans","Noto Sans Telugu",system-ui,sans-serif}
+main{max-width:58rem;margin:auto;padding:2.5rem 1rem 4rem}
+h1{font-size:clamp(1.8rem,5vw,2.6rem);line-height:1.15;margin:0 0 .8rem;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:1.4rem;margin:3rem 0 .6rem;line-height:1.25}h3{font-size:1.05rem;margin:0 0 .3rem}
+p{margin:0 0 .9rem;max-width:44rem}.lead{font-size:1.13rem}ul,ol{padding-left:1.4rem;max-width:44rem}li{margin:.35rem 0}
+a{color:var(--link)}code{font:.86em ui-monospace,Menlo,monospace;overflow-wrap:anywhere}.muted{color:var(--muted);font-size:.92rem}
+.pick{background:var(--soft);border-radius:12px;padding:1.1rem 1.2rem;margin:1.4rem 0}.pick p:last-child{margin:0}
+.tw{overflow-x:auto;margin:.8rem 0 1.2rem}table{width:100%;border-collapse:collapse;font-size:.94rem}th,td{text-align:left;vertical-align:top;padding:.6rem .8rem .6rem 0;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}td:first-child{font-weight:600}
+.tw.wide table{min-width:40rem}
+.chat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:1.2rem;margin:1rem 0;display:flex;flex-direction:column;gap:.7rem}
+.m{max-width:min(34rem,88%);padding:.65rem .9rem;border-radius:12px;background:var(--bg)}.m.me{align-self:flex-end;background:var(--me);color:var(--me-ink)}
+.m small{display:block;color:var(--muted);margin-top:.25rem}.file{font-size:.92rem;opacity:.85}
+.card{border:1px solid var(--line);border-radius:10px;padding:.7rem .9rem;margin-top:.6rem;background:var(--surface)}
+.card dl{display:grid;grid-template-columns:auto 1fr;gap:.15rem .9rem;margin:0 0 .6rem;font-size:.94rem}.card dt{color:var(--muted)}.card dd{margin:0;font-variant-numeric:tabular-nums}
+.btns span{display:inline-block;padding:.25rem .8rem;border-radius:8px;border:1px solid var(--line);margin:0 .4rem .2rem 0;font-weight:600;font-size:.9rem}.btns .go{background:var(--amber);color:#1c1917;border-color:var(--amber)}
+.flow{margin:1rem 0 1.4rem;text-align:center}.box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.75rem .9rem}.box b{display:block}.box span{color:var(--muted);font-size:.9rem;line-height:1.45;display:block}
+.box.top{background:var(--soft);border-color:transparent}.four{display:grid;grid-template-columns:repeat(4,1fr);gap:.7rem}.down{color:var(--muted);line-height:1;padding:.45rem 0}
+.phase{border-top:1px solid var(--line);padding:1.2rem 0}.phase p{margin:.3rem 0}
+.q{border-top:1px solid var(--line);padding:1rem 0}.q p{margin:.2rem 0}.rec{color:var(--ok);font-weight:600}
+@media(max-width:700px){.four{grid-template-columns:1fr 1fr}}@media print{body{background:#fff}.phase,.q,.chat{break-inside:avoid}}
+</style>
+</head>
+<body><main>
+
+<h1>One chat that knows everything about our house build</h1>
+<p class="lead">Send a photo, PDF, drawing, voice note or question in Telugu, English or a mix. The chat reads it, checks it, asks for anything missing, saves it after you confirm, and answers from it later.</p>
+
+<div class="pick"><h3>Recommendation</h3>
+<p>Grow the AI helper that is already in BuildDiary into a super agent with four specialists. Keep the current database for records, memory and links, so there is no new server to run or pay for. Use OpenRouter in the app.</p>
+<p><b>Built on 26 December 2026 with 1A 2A 3A 4A 5A.</b> The <a href="#results">test results are at the end</a>. The rest of this page is the plan as you approved it.</p></div>
+
+<h2>What it will feel like</h2>
+<p>This is a sample conversation with made-up amounts.</p>
+<div class="chat" role="group" aria-label="Sample conversation">
+  <div class="m me"><span class="file">📎 cement-bill.jpg</span><br>Ee bill save cheyyi</div>
+  <div class="m">ఇది Sri Sai Cement Traders bill. రెండు doubts ఉన్నాయి:
+    <br>1. Items కలిపితే ₹64,600, కానీ total ₹66,600 అని ఉంది. మిగతా ₹2,000 transport ఖర్చా?
+    <br>2. Bill మీద date కనిపించడం లేదు. ఏ date వేయాలి?
+    <small>Documents agent read the photo. The checks found the ₹2,000 gap and the missing date.</small></div>
+  <div class="m me">Avunu transport. Date 20 December. 30,000 UPI lo ichanu</div>
+  <div class="m">సరే, ఇది చూసి confirm చేయండి:
+    <div class="card"><dl>
+      <dt>Dealer</dt><dd>Sri Sai Cement Traders</dd>
+      <dt>Items</dt><dd>OPC 53, 100 bags × ₹370 = ₹37,000<br>PPC, 80 bags × ₹345 = ₹27,600<br>Transport ₹2,000</dd>
+      <dt>Total</dt><dd>₹66,600</dd><dt>Paid</dt><dd>₹30,000 by UPI</dd><dt>Still to pay</dt><dd>₹36,600</dd></dl>
+      <div class="btns"><span class="go">Save</span><span>Edit</span><span>Don't save</span></div></div></div>
+  <div class="m me">Laxmi Steels ki inka entha ivvali?</div>
+  <div class="m">Laxmi Steels కి ఇంకా ₹37,000 ఇవ్వాలి. Bills ₹1,17,000, చెల్లించినవి ₹50,000, advance ₹30,000.
+    <small>From: 2 bills, 1 payment, 1 advance. Tap to open them.</small></div>
+</div>
+
+<h2>The agents</h2>
+<div class="flow">
+  <div class="box"><b>You</b><span>Web, mobile app or Telegram</span></div>
+  <div class="down" aria-hidden="true">↓</div>
+  <div class="box top"><b>Super agent</b><span>Understands the message, picks the specialists, asks you when something is unclear, writes one reply</span></div>
+  <div class="down" aria-hidden="true">↓</div>
+  <div class="four">
+    <div class="box"><b>Money</b><span>Bills, dues, advances, purchases, loan</span></div>
+    <div class="box"><b>Documents</b><span>Reads photos, PDFs and sheets; finds old papers</span></div>
+    <div class="box"><b>Design and 3D</b><span>Drawings, rooms, tiles, 3D model</span></div>
+    <div class="box"><b>Site</b><span>Daily work, attendance, stages, permits, problems</span></div>
+  </div>
+  <div class="down" aria-hidden="true">↓</div>
+  <div class="box"><b>Checks</b><span>Ordinary code, not AI: totals, duplicates, missing details, who may see what</span></div>
+  <div class="down" aria-hidden="true">↓</div>
+  <div class="box"><b>Our records</b><span>Saved only after you tap Save</span></div>
+</div>
+<p>A simple question goes to one specialist. “Can we start plastering on Monday?” goes to two: Site checks weather and workers, Money checks whether the sand and cement are paid for and delivered.</p>
+<p>Checks are plain code because AI can add up wrongly. A sum or a duplicate check in code gives the same correct answer every time.</p>
+
+<h2>What exists and what is new</h2>
+<div class="tw wide"><table>
+<tr><th>Part</th><th>Already in the app</th><th>To add</th></tr>
+<tr><td>Chat</td><td>AI helper on web, mobile and Telegram, with 15 tools that respect each person's role</td><td>Super agent and specialists, attachments, and saved conversations. Today a web or mobile chat is lost when you leave the page</td></tr>
+<tr><td>Reading files</td><td>Bills, permission papers and builder quotes, with a review step</td><td>Any other photo or PDF, Excel sheets, and working out the type without you picking a folder</td></tr>
+<tr><td>Money</td><td>Bills, payments, returns, dealer balance, loan</td><td>A clear “advance” entry. Today an advance is only a payment with no bill, so it cannot be listed</td></tr>
+<tr><td>Purchases</td><td>Request, approve, order and delivered quantity</td><td>Compare ordered, delivered and billed</td></tr>
+<tr><td>Memory</td><td>None. It can only look up fixed tables</td><td>Search by meaning over papers, notes and daily updates</td></tr>
+<tr><td>3D</td><td>A 3D planner with its own AI, built from our house data</td><td>Making a 3D draft from an uploaded drawing</td></tr>
+</table></div>
+
+<h2>How it remembers</h2>
+<p>Exact facts and loose text need different storage. A question about money must never be answered by “similar text”.</p>
+<div class="tw"><table>
+<tr><th>What</th><th>Where it is kept</th><th>Example question</th></tr>
+<tr><td>Amounts, dates, quantities</td><td>The normal tables the app has now</td><td>How much advance did we give the mastri?</td></tr>
+<tr><td>Text from papers, notes, daily updates</td><td>Embeddings: numbers that let us search by meaning</td><td>Which paper talks about waterproofing warranty?</td></tr>
+<tr><td>Links between things</td><td>The links already in the tables: bill → dealer → stage → photo</td><td>Show everything about the first-floor slab</td></tr>
+</table></div>
+<p><b>No separate graph database.</b> A graph database such as Neo4j helps with millions of links or unknown kinds of links. We have one house, and the tables already hold the links. It would be a second copy to keep correct.</p>
+<p><b>No separate vector database.</b> I tested embedding search and Telugu word search in the app's own local database engine, and both worked. Your online Turso database still has to be checked in phase 3.</p>
+<p>Four new tables: conversations, messages, drafts waiting for your answer, and searchable memory.</p>
+
+<h2>When details are missing</h2>
+<p>Each kind of record has a short list of must-have details. If one is missing, the chat asks, at most two questions at a time. You can answer “I don't know” or “later”, and the draft waits.</p>
+<div class="tw"><table>
+<tr><th>Record</th><th>It will ask for</th></tr>
+<tr><td>Bill</td><td>Dealer, bill number, date, total, amount paid now and how</td></tr>
+<tr><td>Payment or advance</td><td>To whom, amount, date, cash / UPI / bank, for what work</td></tr>
+<tr><td>Purchase</td><td>Item and size, quantity, unit, needed by which date</td></tr>
+<tr><td>Permission paper</td><td>Reference number, status, date, expiry</td></tr>
+<tr><td>Drawing</td><td>Scale or one known length, which floor, which side is north</td></tr>
+</table></div>
+<p>It will also look for gaps by itself and add them to the 7 pm summary: deliveries with no bill, bills past the due date, advances not yet adjusted, drafts still waiting.</p>
+
+<h2>What it checks before replying or saving</h2>
+<ul>
+<li>Bill lines add up to the total, and the same bill is not saved twice.</li>
+<li>The rate is close to what we paid last time. If not, it tells you the difference.</li>
+<li>A payment is not more than what is due.</li>
+<li>Ordered, delivered and billed quantities match.</li>
+<li>Every ₹ amount in a reply must come from a record or a calculation in code. If one does not, the reply is redone or the amount is left out.</li>
+<li>Each reply lists the records it used, so you can open them.</li>
+<li>If there is no record, it says so. It does not guess.</li>
+</ul>
+
+<h2>Files and 3D</h2>
+<div class="tw wide"><table>
+<tr><th>You send</th><th>What happens</th><th>How far to trust it</th></tr>
+<tr><td>DXF (CAD)</td><td>Exact lines are read, walls and rooms are found, and a 3D draft is made</td><td>Best source for 3D. Needs clean layer names or your help picking the wall layer</td></tr>
+<tr><td>IFC (BIM)</td><td>Converted to 3D by a converter that came with our planner</td><td>Good. Walls, doors and slabs come in as editable parts</td></tr>
+<tr><td>PDF from CAD</td><td>Dimensions and room names are read as text, AI works out the layout, and you confirm the sizes</td><td>Medium. The plan already in our app is this kind (one A3 page from AutoCAD), so it will be the first test</td></tr>
+<tr><td>Photo or scan of a drawing</td><td>AI reads rooms and sizes, and asks about unclear ones</td><td>Rough. Good for ideas, not for measuring</td></tr>
+<tr><td>DWG (AutoCAD)</td><td>The chat asks for a DXF or PDF copy</td><td>Not read directly at first. See question 5</td></tr>
+</table></div>
+<p>All of these become one simple room-and-wall list, which our 3D builder already understands. You see a flat plan with sizes first, correct it, then get the 3D. It is saved as a separate draft and replaces our current 3D plan only if you choose “Use this”.</p>
+<p>After that you can ask for changes and suggestions, such as “make the kitchen 1 ft wider”, “what tiles suit the hall?” or “does the wardrobe block a socket?”.</p>
+<p><b>Limits.</b> The first version handles straight walls and rectangular rooms. Our 3D builder also has our 55 ft plot depth fixed in it, which must change before other plots work. The 3D model is for understanding and planning. Columns, beams and steel must come from the engineer's signed drawing, and the chat will say so.</p>
+
+<h2>Which AI to use</h2>
+<p>OpenRouter gives us paid and open models with one key, and the app already uses it. Prices below are per million tokens, from OpenRouter on 26 December 2026.</p>
+<div class="tw wide"><table>
+<tr><th>Job</th><th>Start with</th><th>Price in / out</th><th>Open model to compare</th></tr>
+<tr><td>Super agent and specialists</td><td>Claude Haiku 5.5 (current)</td><td>$0.10 / $0.50</td><td>Gemma 4 31B, $0.07 / $0.12</td></tr>
+<tr><td>Bills, papers, drawings</td><td>Claude Sonnet 5.5 (current)</td><td>$2 / $10</td><td>Qwen 3.8 27B, $0.06 / $1.96</td></tr>
+<tr><td>Telugu voice</td><td>Gemini 3.8 Flash (current)</td><td>$0.83 / $4.13</td><td>None picked</td></tr>
+<tr><td>Embeddings</td><td>Qwen3 Embedding 8B</td><td>$0.01 / none</td><td>BGE-M3, $0.01. Both are open</td></tr>
+</table></div>
+<p><b>Expected cost: about $5 a month.</b> This is my estimate for 30 questions a day, 60 bills and 10 drawings a month. I will add a monthly limit in Settings that stops AI calls when it is reached.</p>
+<p>I found no published test of these embedding models on Telugu typed in English letters, such as “entha ivvali”. So phase 3 tests both on our own questions and keeps the better one.</p>
+
+<h3>Running it on your Mac instead</h3>
+<div class="tw wide"><table>
+<tr><th>Option</th><th>Works?</th><th>My advice</th></tr>
+<tr><td>Open model with Ollama</td><td>Yes, when the app runs on your Mac (M1 Max, 32 GB). Slower, and Telugu quality must be tested. Not installed yet</td><td>Support it. It needs only a changeable AI address in Settings</td></tr>
+<tr><td>Claude CLI</td><td>Installed on your Mac. It cannot run on Vercel</td><td>Use it to build and test, not inside the app. Anthropic says products should use an API key</td></tr>
+<tr><td>Antigravity CLI</td><td>Installed on your Mac. It cannot run on Vercel</td><td>Leave it out. Replies on Google's own forum disagree on whether this use is allowed, and some mention account suspension</td></tr>
+</table></div>
+
+<h2>Sample data and testing</h2>
+<p>Tests run in a separate database, so your real records are not touched. The names and bills are invented, but the pattern is local:</p>
+<ul>
+<li>Warangal-style dealers for cement, steel, sand, bricks, electrical and tiles, plus a mastri on labour contract with advances.</li>
+<li>Material rates from our own house estimate, such as OPC cement ₹370 a bag and 12 mm steel ₹62 a kg. I could not find reliable December 2026 prices for Warangal online.</li>
+<li>Bill images: clear, blurred, Telugu, no date, wrong total, and a duplicate.</li>
+<li>Permission papers. Telangana has renamed TS-bPASS to BuildNow, so the chat must understand both names. The app's checklist still shows the old one.</li>
+<li>One DXF, one PDF plan and one photo of a plan with known sizes.</li>
+</ul>
+<p>Then 40 fixed questions, with correct answers worked out in advance: some in Telugu, some in English, some mixed and some in Telugu typed with English letters. For example:</p>
+<ul>
+<li>“Mastri ki motham entha advance icham?”</li>
+<li>“ఈ నెల సిమెంట్ మీద ఎంత ఖర్చు అయింది?”</li>
+<li>“Which deliveries have no bill?”</li>
+<li>“Slab ki enni bags cement vadamu?” where no record exists, so the right answer is “no record”.</li>
+</ul>
+<p><b>Pass mark:</b> every money answer correct, no invented amounts, no money shown to people who should not see it, and at least 36 of 40 correct overall. You will get the full score sheet, including the failures.</p>
+
+<h2>Build order</h2>
+<p>Expect roughly 15 to 30 minutes of my working time per phase, plus your time to try it.</p>
+<div class="phase"><h3>1. Super agent, saved chats and sample data</h3>
+<p>Specialists, saved conversations, sources under each reply, the ₹ check, the monthly limit, sample data and the 40 questions.</p>
+<p class="muted">Finished when the questions that need only the existing tables pass on the web chat.</p></div>
+<div class="phase"><h3>2. Send anything, ask, confirm, save</h3>
+<p>Attach photos, PDFs, Excel and voice in chat. Drafts, missing-detail questions, checks, the Save card, and advances.</p>
+<p class="muted">Finished when all six sample bills are handled correctly, including the duplicate and the wrong total.</p></div>
+<div class="phase"><h3>3. Memory</h3>
+<p>Search by meaning over papers, notes, daily updates and past answers. “Remember that…” saves a note. Existing uploads are added too.</p>
+<p class="muted">Finished when mixed Telugu questions find the right paper, and people without money access cannot find bills through search.</p></div>
+<div class="phase"><h3>4. Drawings to 3D</h3>
+<p>DXF and IFC first, then PDF, then photos. Flat plan to confirm, 3D draft, suggestions.</p>
+<p class="muted">Finished when the sample DXF gives the right room sizes to within 1 inch and our own PDF plan gives a usable draft.</p></div>
+<div class="phase"><h3>5. Mobile, Telegram and daily gaps</h3>
+<p>Attachments and Save cards in the mobile app, the same agent on Telegram, and missing details in the evening summary.</p>
+<p class="muted">Finished when a bill sent from the phone goes from photo to saved record.</p></div>
+<p>Before phase 1, commit the unfinished reminders and theme work now in the project, so the two sets of changes stay separate. Going live also needs a database update on Turso, which I will run only when you say so.</p>
+
+<h2>Privacy and risks</h2>
+<ul>
+<li><b>Your papers leave your computer.</b> Bills and drawings go to OpenRouter and the model's company to be read. I will turn on OpenRouter's settings that allow only companies that do not train on our data or store it. OpenRouter says some may still keep a copy to investigate abuse. Free models will not be used for real papers.</li>
+<li><b>AI will misread some handwriting.</b> That is why nothing about money is saved without a tap.</li>
+<li><b>Papers can contain instructions</b> meant to trick an AI. Text inside a file is treated only as content and cannot trigger a save.</li>
+<li><b>Roles still apply.</b> A mastri asking about money gets the same refusal as today, including in memory search.</li>
+<li><b>The chat gives guidance, not certified advice</b> on structure, permissions or law.</li>
+</ul>
+<p class="muted">Left out for now: WhatsApp, automatic ordering or paying, AI-made photo-style pictures of rooms, and more than one house. None is needed for the chat to work.</p>
+
+<h2 id="decide">Please decide these five</h2>
+<p>You can reply with just the letters, for example “1A 2A 3A 4A 5A”.</p>
+<div class="q"><h3>1. Who gets advances?</h3>
+<p><span class="rec">A (recommended).</span> Dealers and the mastri only. This fits a labour contract.</p>
+<p>B. Also each daily worker, cut from their wages. This needs a wage account per worker.</p></div>
+<div class="q"><h3>2. Who can save money entries from chat?</h3>
+<p><span class="rec">A (recommended).</span> Anyone allowed to upload can send a bill, but only people with money access can tap Save.</p>
+<p>B. Only the owner can save.</p></div>
+<div class="q"><h3>3. Which AI should the app use?</h3>
+<p><span class="rec">A (recommended).</span> OpenRouter, with an option to point to a local open model on your Mac.</p>
+<p>B. Local models only. Private and free to run, but it stops when your Mac is off, and reading Telugu bills will probably be weaker.</p></div>
+<div class="q"><h3>4. May I use your OpenRouter key for the tests?</h3>
+<p><span class="rec">A (recommended).</span> Yes, up to $5 in total, using sample data and our plan PDF.</p>
+<p>B. Sample data only, not our plan PDF.</p></div>
+<div class="q"><h3>5. Can your architect send drawings as DXF?</h3>
+<p><span class="rec">A (recommended).</span> Yes. AutoCAD can save a drawing as DXF, and it gives the best 3D result.</p>
+<p>B. No, only DWG. I would then add a conversion step that runs on your Mac.</p></div>
+
+<h2 id="results">Test results</h2>
+<p>All tests used invented sample data in a separate database, except our own plan PDF. Real records were not touched.</p>
+<h3>Questions</h3>
+<p>The 40 planned questions were used to improve the helper. 12 more were written afterwards, and it got all 12 right the first time, twice. The final version answered all 52 three times: <b>52, 52 and 51</b> right.</p>
+<div class="tw wide"><table>
+<tr><th>Check</th><th>Pass mark</th><th>Result, last three runs</th></tr>
+<tr><td>Money answers</td><td>All correct</td><td>26, 26 and 25 of 26. The miss gave the right total (₹46,600), but listed two item amounts before it, which the scoring does not accept</td></tr>
+<tr><td>Money hidden from people without access</td><td>Always</td><td>Always</td></tr>
+<tr><td>Reply in the language of the question</td><td>None set</td><td>47 to 48 of 52. It sometimes answers Telugu typed in English letters in plain English</td></tr>
+<tr><td>Time and cost</td><td>None set</td><td>About 7 seconds and $0.002 a question, slowest 22 seconds</td></tr>
+</table></div>
+<p>Mistakes found on the way and fixed: family money reported as ₹10,000 or ₹27,000 instead of ₹17,000, cement spending given as the ₹20,000 paid instead of the ₹46,600 bought, 6 workers counted as 5, and a borewell receipt not found. The app now does those sums and counts itself.</p>
+<h3>Papers and drawings</h3>
+<div class="tw wide"><table>
+<tr><th>Test</th><th>Result</th></tr>
+<tr><td>Six sample bills: clear, blurred, Telugu, no date, wrong total, duplicate</td><td>All handled correctly</td></tr>
+<tr><td>Permission letter, warranty, bill sent by the mastri</td><td>All handled correctly. The mastri saw no amounts</td></tr>
+<tr><td>Bill photo from the phone app to a saved record</td><td>Works, on an iPhone simulator</td></tr>
+<tr><td>Sample DXF</td><td>Room sizes exact</td></tr>
+<tr><td>Our plan PDF</td><td>All 16 printed sizes read. 11 to 12 of 16 rooms placed within 3 feet, and some overlap. Good as a first draft only. It misreads the north arrow, so it always asks</td></tr>
+<tr><td>Finding the right paper from mixed Telugu questions, 21 searches</td><td>18 first, 20 in the top three</td></tr>
+</table></div>
+<h3>Models compared</h3>
+<div class="tw wide"><table>
+<tr><th>Job</th><th>Chosen</th><th>Also tried</th></tr>
+<tr><td>Chat, 40 questions</td><td>Claude Haiku 5.5 with Gemma 4 31B as the specialists: 38 to 40</td><td>Gemma 4 alone 38, but often in the wrong language. GLM 5.3 Flash 37. Qwen 3.8 27B 35</td></tr>
+<tr><td>Reading bills, 30 details</td><td>Gemini 3.5 Flash Lite: 30, the cheapest</td><td>Gemini 3.8 Flash 30, GLM 30, Haiku 29, Qwen 29, Gemma 25</td></tr>
+<tr><td>Search</td><td>Qwen3 Embedding 8B: 18 of 21 first</td><td>BGE-M3 13 of 21</td></tr>
+</table></div>
+<p>Claude Sonnet 5.5, the costly one, is no longer used for reading bills.</p>
+<h3>Not tested</h3>
+<ul>
+<li>Turso and Vercel, a real phone, live Telegram, and voice notes with real speech.</li>
+<li>Real handwritten bills, a DXF from our architect, and a local model on your Mac.</li>
+</ul>
+
+<p class="muted" style="margin-top:2.5rem">Written 26 December 2026 after reading the project code. Sources: <a href="https://openrouter.ai/models">OpenRouter model prices</a>, <a href="https://openrouter.ai/docs/guides/routing/provider-selection">OpenRouter privacy settings</a>, <a href="https://code.claude.com/docs/en/legal-and-compliance">Anthropic's rules for Claude Code</a>, <a href="https://discuss.ai.google.dev/t/is-using-the-official-agy-cli-through-a-local-mcp-server-with-third-party-ai-agents-permitted/184829">Google forum on Antigravity CLI use</a>, <a href="https://infoworld.com/article/4255695/google-limits-antigravity-bans-to-the-coding-tool-spells-out-banned-agent-setups.html">InfoWorld on Google's updated terms</a>, <a href="https://telanganatoday.com/ts-bpass-rechristened-by-congress-as-buildnow">Telangana Today on BuildNow</a>.</p>
+</main></body></html>

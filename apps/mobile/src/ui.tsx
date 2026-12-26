@@ -1,65 +1,76 @@
-import type { ReactNode } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from "react-native";
+import { useRef, useState, type ReactNode } from "react";
+import { ActivityIndicator, RefreshControl, ScrollView, TextInput, type TextInputProps, type ViewStyle } from "react-native";
+import { Spinner, Text, XStack, YStack, styled } from "tamagui";
+import { useC, useLook } from "./theme";
 
-export const C = { blue: "#1F3A93", bg: "#EEF1F6", card: "#FFFFFF", ink: "#14213D", mute: "#5B6478", line: "#DDE2EC", ok: "#1E8E5A", bad: "#C0392B", wait: "#B7791F", yellow: "#FFC21A" };
-
-export function Screen({ children, refreshing, onRefresh, bg = C.bg }: { children: ReactNode; refreshing?: boolean; onRefresh?: () => void; bg?: string }) {
-  return <ScrollView style={{ backgroundColor: bg }} contentContainerStyle={s.page} keyboardShouldPersistTaps="handled"
-    refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined}>{children}</ScrollView>;
+/** The app's building blocks, on Tamagui with the website's theme (Tailwind-style props: bg="card", color="ink", p="4"; colors in theme.tsx). */
+/** `endKey`: go to the bottom each time this changes (a chat with a new message). */
+export function Screen({ children, refreshing, onRefresh, bg, endKey }: { children: ReactNode; refreshing?: boolean; onRefresh?: () => void; bg?: string; endKey?: string }) {
+  const C = useC(), view = useRef<React.ComponentRef<typeof ScrollView>>(null), at = useRef(endKey);
+  return <ScrollView ref={view} onContentSizeChange={() => { if (at.current !== endKey) { at.current = endKey; view.current?.scrollToEnd({ animated: false }); } }} style={{ backgroundColor: bg ?? C.bg }} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 48 }} keyboardShouldPersistTaps="handled"
+    refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={C.mute} /> : undefined}>{children}</ScrollView>;
 }
-export const Card = ({ children, style }: { children: ReactNode; style?: ViewStyle }) => <View style={[s.card, style]}>{children}</View>;
-export const H = ({ children }: { children: ReactNode }) => <Text style={s.h} accessibilityRole="header">{children}</Text>;
-export const T = ({ children, mute, bold }: { children: ReactNode; mute?: boolean; bold?: boolean }) => <Text style={[s.t, mute && s.mute, bold && { fontWeight: "700" }]}>{children}</Text>;
+
+const CardBox = styled(YStack, { bg: "card", p: 16, gap: 10, borderWidth: 1, borderColor: "line" });
+export const Card = ({ children, style }: { children: ReactNode; style?: ViewStyle }) => <CardBox rounded={18 * useLook().rk} style={style}>{children}</CardBox>;
+
+/** Text in the theme font. */
+export const Txt = (p: React.ComponentProps<typeof Text>) => <Text fontFamily={useLook().font} color="ink" {...p} />;
+export const H = ({ children }: { children: ReactNode }) => <Txt fontSize={18} fontWeight="700" role="heading">{children}</Txt>;
+export const T = ({ children, mute, bold }: { children: ReactNode; mute?: boolean; bold?: boolean }) =>
+  <Txt fontSize={mute ? 14 : 16} color={mute ? "mute" : "ink"} fontWeight={bold ? "700" : "400"}>{children}</Txt>;
 
 export function Row({ title, sub, right, onPress, tone }: { title: string; sub?: string | null; right?: ReactNode; onPress?: () => void; tone?: "ok" | "bad" | "wait" }) {
-  const body = (<>
-    {tone && <View style={[s.dot, { backgroundColor: C[tone] }]} />}
-    <View style={{ flex: 1 }}><Text style={s.rowT}>{title}</Text>{!!sub && <Text style={s.mute}>{sub}</Text>}</View>
-    {right}
-  </>);
-  return onPress ? <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.row, pressed && { opacity: 0.6 }]}>{body}</Pressable> : <View style={s.row}>{body}</View>;
-}
-
-export function Btn({ label, onPress, kind = "blue", busy, small, disabled }: { label: string; onPress: () => void; kind?: "blue" | "plain" | "danger" | "yellow"; busy?: boolean; small?: boolean; disabled?: boolean }) {
-  const bg = { blue: C.blue, plain: "#E4E8F1", danger: C.bad, yellow: C.yellow }[kind];
-  const fg = kind === "plain" || kind === "yellow" ? C.ink : "#fff";
+  const { rk } = useLook();
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ disabled: disabled || busy }} disabled={disabled || busy} onPress={onPress}
-      style={({ pressed }) => [s.btn, small && s.btnSm, { backgroundColor: bg, opacity: pressed || disabled ? 0.6 : 1 }]}>
-      {busy ? <ActivityIndicator color={fg} /> : <Text style={[s.btnT, small && { fontSize: 14 }, { color: fg }]}>{label}</Text>}
-    </Pressable>
+    <XStack items="center" gap={12} bg="card" px={16} py={14} rounded={14 * rk} minH={56} borderWidth={1} borderColor="line"
+      {...(onPress && { role: "button" as const, onPress, opacity: "1 press:0.6" })}>
+      {tone && <YStack width={10} height={10} rounded={5} bg={tone} />}
+      <YStack flex={1}><Txt fontSize={16} fontWeight="600">{title}</Txt>{!!sub && <Txt fontSize={14} color="mute">{sub}</Txt>}</YStack>
+      {right}
+    </XStack>
   );
 }
 
-export function Field({ label, ...p }: TextInputProps & { label: string }) {
-  return <View style={{ gap: 4 }}><Text style={s.label}>{label}</Text><TextInput accessibilityLabel={label} placeholderTextColor="#98A0B3" style={[s.input, p.multiline && { minHeight: 72, textAlignVertical: "top" }]} {...p} /></View>;
+const KIND = { blue: ["primary", "onPrimary", "primary"], plain: ["card", "ink", "line"], danger: ["bad", "#fff", "bad"], yellow: ["hivis", "onHivis", "hivis"] } as const;
+export function Btn({ label, onPress, kind = "blue", busy, small, disabled }: { label: string; onPress: () => void; kind?: keyof typeof KIND; busy?: boolean; small?: boolean; disabled?: boolean }) {
+  const [bg, fg, border] = KIND[kind], off = disabled || busy, { rk } = useLook();
+  return (
+    <XStack role="button" aria-disabled={off} disabled={off} onPress={off ? undefined : onPress} bg={bg} borderWidth={1} borderColor={border}
+      rounded={(small ? 10 : 14) * rk} minH={small ? 40 : 48} px={small ? 12 : 18} py={small ? 8 : 14} items="center" justify="center"
+      opacity={disabled ? 0.6 : "1 press:0.7"}>
+      {busy ? <Spinner color={fg} /> : <Txt fontSize={small ? 14 : 16} fontWeight="700" color={fg}>{label}</Txt>}
+    </XStack>
+  );
 }
 
+// RN TextInput (not Tamagui Input): screens pass onChangeText and other TextInputProps.
+export function Field({ label, style, ...p }: TextInputProps & { label: string }) {
+  const { font, rk } = useLook(), C = useC();
+  const [focus, setFocus] = useState(false);
+  return (
+    <YStack gap={4}>
+      <Txt fontSize={14} fontWeight="600" color="mute">{label}</Txt>
+      <TextInput accessibilityLabel={label} placeholderTextColor={C.mute} {...p}
+        onFocus={(e) => { setFocus(true); p.onFocus?.(e); }} onBlur={(e) => { setFocus(false); p.onBlur?.(e); }}
+        style={[{ borderWidth: 1, borderColor: focus ? C.primary : C.line, borderRadius: 12 * rk, paddingHorizontal: 12, paddingVertical: 12, fontSize: 16, color: C.ink, backgroundColor: C.card,
+          fontFamily: font === "body" ? "NotoSans_400Regular" : undefined }, p.multiline && { minHeight: 72, textAlignVertical: "top" }, style]} />
+    </YStack>
+  );
+}
+
+const PillBox = styled(XStack, { borderWidth: 1, borderColor: "line", px: 12, py: 6, self: "flex-start" });
+const Pill = (p: React.ComponentProps<typeof PillBox>) => <PillBox rounded={useLook().rk ? 99 : 0} {...p} />;
 export function Choice<V extends string>({ value, options, onChange }: { value: V; options: [V, string][]; onChange: (v: V) => void }) {
-  return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{options.map(([v, l]) => (
-    <Pressable key={v} accessibilityRole="radio" accessibilityState={{ selected: v === value }} onPress={() => onChange(v)} style={[s.chip, v === value && { backgroundColor: C.blue, borderColor: C.blue }]}>
-      <Text style={{ color: v === value ? "#fff" : C.ink, fontWeight: "600" }}>{l}</Text></Pressable>))}</View>;
+  return <XStack flexWrap="wrap" gap={8}>{options.map(([v, l]) => {
+    const on = v === value;
+    return <Pill key={v} role="radio" aria-checked={on} onPress={() => onChange(v)} bg={on ? "primary" : "card"} borderColor={on ? "primary" : "line"} opacity="1 press:0.7">
+      <Txt fontWeight="600" color={on ? "onPrimary" : "ink"}>{l}</Txt></Pill>;
+  })}</XStack>;
 }
 
-export const Chip = ({ label, tone }: { label: string; tone?: "ok" | "bad" | "wait" }) => <View style={[s.chip, tone && { borderColor: C[tone] }]}><Text style={{ color: tone ? C[tone] : C.mute, fontWeight: "600", fontSize: 13 }}>{label}</Text></View>;
-export const Empty = ({ children }: { children: ReactNode }) => <Text style={[s.mute, { textAlign: "center", padding: 16 }]}>{children}</Text>;
-export const Err = ({ error }: { error: unknown }) => error ? <Text style={s.err} accessibilityRole="alert">{error instanceof Error ? error.message : String(error)}</Text> : null;
-export const Loading = () => <ActivityIndicator style={{ margin: 24 }} color={C.blue} />;
-
-export const s = StyleSheet.create({
-  page: { padding: 16, gap: 12, paddingBottom: 48 },
-  card: { backgroundColor: C.card, borderRadius: 18, padding: 16, gap: 10 },
-  h: { fontSize: 18, fontWeight: "700", color: C.ink },
-  t: { fontSize: 16, color: C.ink },
-  mute: { fontSize: 14, color: C.mute },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: C.card, paddingHorizontal: 16, paddingVertical: 14, borderRadius: 14, minHeight: 56 },
-  rowT: { fontSize: 16, fontWeight: "600", color: C.ink },
-  dot: { width: 10, height: 10, borderRadius: 5 },
-  btn: { borderRadius: 14, paddingVertical: 14, paddingHorizontal: 18, alignItems: "center", justifyContent: "center", minHeight: 48 },
-  btnSm: { paddingVertical: 8, paddingHorizontal: 12, minHeight: 40, borderRadius: 10 },
-  btnT: { fontSize: 16, fontWeight: "700" },
-  label: { fontSize: 14, fontWeight: "600", color: C.mute },
-  input: { borderWidth: 1, borderColor: C.line, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 12, fontSize: 16, color: C.ink, backgroundColor: "#fff" },
-  chip: { borderWidth: 1, borderColor: C.line, borderRadius: 99, paddingHorizontal: 12, paddingVertical: 6, alignSelf: "flex-start" },
-  err: { color: C.bad, fontWeight: "600" },
-});
+export const Chip = ({ label, tone }: { label: string; tone?: "ok" | "bad" | "wait" }) =>
+  <Pill borderColor={tone ? tone : "line"} bg={tone ? `${tone}Soft` as const : "card"}><Txt fontWeight="600" fontSize={13} color={tone ? tone : "mute"}>{label}</Txt></Pill>;
+export const Empty = ({ children }: { children: ReactNode }) => <Txt fontSize={14} color="mute" text="center" p={16}>{children}</Txt>;
+export const Err = ({ error }: { error: unknown }) => error ? <Txt color="bad" fontWeight="600" role="alert">{error instanceof Error ? error.message : String(error)}</Txt> : null;
+export const Loading = () => <ActivityIndicator style={{ margin: 24 }} />;

@@ -37,12 +37,12 @@ export const pending = (): Row[] => db.getAllSync<{ id: number; key: string; job
 export const remove = (id: number) => { db.runSync("delete from outbox where id = ?", id); changed(); };
 const save = (r: Row) => db.runSync("update outbox set job = ?, tries = ?, error = ? where id = ?", JSON.stringify(r.job), r.tries, r.error, r.id);
 
-async function upload(f: LocalFile, linkType: Job["linkType"], linkId: number | undefined) {
+export async function upload(f: LocalFile, linkType?: Job["linkType"], linkId?: number): Promise<{ id: number }> {
   const it = await api<{ key: string; url: string; headers: Record<string, string> }>("/uploads/intent", { method: "POST", body: { folder: f.folder, name: f.name, mime: f.mime, size: f.size } });
   // shortcut: one PUT per file (videos up to 200 MB); switch to multipart if site uploads of big videos keep failing on 4G.
   const res = await new File(f.uri).upload(it.url, { httpMethod: "PUT", headers: it.headers });
   if (res.status < 200 || res.status >= 300) throw new ApiError(res.status >= 500 ? 503 : 0, "UPLOAD", `Upload failed (${res.status})`);
-  await api("/uploads/complete", { method: "POST", body: { key: it.key, title: f.title ?? null, room: null, tags: null, lat: f.lat ?? null, lng: f.lng ?? null, takenAt: f.takenAt ?? null,
+  return api("/uploads/complete", { method: "POST", body: { key: it.key, title: f.title ?? null, room: null, tags: null, lat: f.lat ?? null, lng: f.lng ?? null, takenAt: f.takenAt ?? null,
     durationS: f.durationS ?? null, linkType: linkId ? linkType : null, linkId: linkId ?? null } });
 }
 

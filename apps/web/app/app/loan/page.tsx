@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { db, loan, tranches, funding, ledger, eq, asc, sql } from "@site/db";
+import { db, loan, tranches, funding, ledger, eq, asc, sql, inArray } from "@site/db";
 import { ctx, str, opt } from "@/lib/ctx";
 import { requireUser } from "@/lib/auth";
 import { num } from "@site/shared";
@@ -41,7 +41,7 @@ export default async function Loan() {
   const { t, can, locale } = await ctx("loan.view");
   const [l, ts, plan, paid] = await Promise.all([
     db.select().from(loan).get(), db.select().from(tranches).orderBy(asc(tranches.id)), db.select().from(funding),
-    db.select({ source: ledger.source, n: sql<number>`sum(${ledger.amount})` }).from(ledger).where(eq(ledger.kind, "payment")).groupBy(ledger.source),
+    db.select({ source: ledger.source, n: sql<number>`sum(${ledger.amount})` }).from(ledger).where(inArray(ledger.kind, ["payment", "advance"])).groupBy(ledger.source),
   ]);
   const released = ts.filter((x) => x.status === "released").reduce((s, x) => s + x.amount, 0);
   const write = can("money.write");

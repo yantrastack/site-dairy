@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { AwsClient } from "aws4fetch";
 import { dataDir } from "@site/db";
+import { DXF, IFC } from "@site/shared";
 import { hmac } from "./settings";
 
 const KEY_RE = /^[a-z]+\/\d{4}-\d{2}\/[A-Za-z0-9._-]+$/;
@@ -97,6 +98,8 @@ export function sniff(head: Uint8Array, mime: string) {
   if (mime === "application/pdf") return ascii(0, 4) === "%PDF";
   if (mime.endsWith("spreadsheetml.sheet")) return head[0] === 0x50 && head[1] === 0x4b; // zip
   if (mime.startsWith("video/") || mime === "image/heic" || mime === "image/heif") return ascii(4, 8) === "ftyp";
+  if (mime === DXF) return /^\s*(0|999)\s/.test(ascii(0, 16)); // text DXF starts with group code 0 (or a 999 comment)
+  if (mime === IFC) return ascii(0, 16).trimStart().startsWith("ISO-10303-21");
   return false;
 }
 

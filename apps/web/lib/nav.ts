@@ -8,6 +8,7 @@ export const NAV: NavItem[] = [
   { href: "/app/workers", label: "Workers", icon: "users", perm: "attendance.view", group: "site" },
   { href: "/app/issues", label: "Problems", icon: "alert", perm: "issues.view", group: "site" },
   { href: "/app/purchases", label: "Purchases", icon: "cart", perm: "purchases.view", group: "site" },
+  { href: "/app/reminders", label: "Reminders", icon: "clock", group: "site" },
   { href: "/app/site", label: "Site status", icon: "globe", perm: "daily.view", group: "site" },
   { href: "/app/stages", label: "Stages", icon: "plan", perm: "stages.edit", group: "site" },
   { href: "/app/money", label: "Money", icon: "money", perm: "money", group: "money" },
@@ -22,5 +23,6 @@ export const NAV: NavItem[] = [
   { href: "/app/inbox", label: "Inbox", icon: "inbox", perm: "review", group: "tools" },
   { href: "/app/agent", label: "AI helper", icon: "spark", perm: "agent", group: "tools" },
   { href: "/app/settings", label: "Settings", icon: "gear", perm: "settings", group: "tools" },
+  { href: "/app/settings/theme", label: "Theme", icon: "sun", perm: "settings", group: "tools" },
 ];
 export const GROUPS = { site: "Site", money: "Money", papers: "Papers", tools: "Tools" } as const;

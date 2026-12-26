@@ -4,6 +4,8 @@ import * as Device from "expo-device";
 import type { Perm } from "@site/shared";
 import { tr } from "@site/i18n";
 import { api, loadAuth, saveAuth, getServer, setSignedOutHandler } from "./api";
+import { unregisterPush } from "./push";
+import { clearReminders } from "./reminders";
 
 export type Me = { id: number; name: string; role: string; locale: "en" | "te"; hideMoney: boolean; perms: Perm[] };
 type Ctx = { me: Me | null; ready: boolean; signIn: (server: string, identifier: string, password: string) => Promise<void>; signOut: () => Promise<void>;
@@ -18,10 +20,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
 
   const keep = async (m: Me | null) => { setMe(m); if (m) await SecureStore.setItemAsync("me", JSON.stringify(m)); else await SecureStore.deleteItemAsync("me"); };
-  const signOut = async () => { await api("/auth/logout", { method: "POST" }).catch(() => {}); await saveAuth(getServer(), null); await keep(null); };
+  const signOut = async () => { await unregisterPush(); await api("/auth/logout", { method: "POST" }).catch(() => {}); await saveAuth(getServer(), null); await keep(null); await clearReminders(); };
 
   useEffect(() => {
-    setSignedOutHandler(() => { saveAuth(getServer(), null); keep(null); });
+    setSignedOutHandler(() => { saveAuth(getServer(), null); keep(null); void clearReminders(); });
     (async () => {
       const { token } = await loadAuth();
       const cached = await SecureStore.getItemAsync("me");

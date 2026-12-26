@@ -2,7 +2,7 @@ import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
 import * as Location from "expo-location";
 import { File } from "expo-file-system";
-import { UPLOAD_MIME, maxBytes } from "@site/shared";
+import { UPLOAD_MIME, maxBytes, mimeOf } from "@site/shared";
 import { keepLocal, type LocalFile } from "./outbox";
 
 /** Where the phone is now (to tag photos and attendance). Null when location is off or denied; never blocks for long. */
@@ -16,8 +16,10 @@ export async function here(): Promise<{ lat: number; lng: number } | null> {
 
 const ext = (mime: string) => ({ "image/jpeg": "jpg", "image/png": "png", "image/heic": "heic", "video/mp4": "mp4", "video/quicktime": "mov", "application/pdf": "pdf" } as Record<string, string>)[mime] ?? "bin";
 
-function toLocal(uri: string, mime: string, name: string | null | undefined, folder: string, extra: Partial<LocalFile>): LocalFile {
-  if (!UPLOAD_MIME.includes(mime)) throw new Error("Only photos, videos, PDFs and Excel sheets can be added.");
+function toLocal(uri: string, type: string, name: string | null | undefined, folder: string, extra: Partial<LocalFile>): LocalFile {
+  const mime = mimeOf(name ?? "", type);
+  if (/\.dwg$/i.test(name ?? "")) throw new Error("DWG can't be read. Ask the architect for DXF or PDF.");
+  if (!UPLOAD_MIME.includes(mime)) throw new Error("Only photos, videos, PDFs, Excel sheets and DXF or IFC drawings can be added.");
   const fileName = name || `${Date.now()}.${ext(mime)}`;
   const local = keepLocal(uri, fileName);
   const size = new File(local).size ?? 0;
@@ -40,9 +42,9 @@ export async function pick(source: "camera" | "video" | "gallery", folder: strin
   });
 }
 
-/** PDFs and Excel sheets from the phone's files. */
-export async function pickDocument(folder: string): Promise<LocalFile[]> {
-  const r = await DocumentPicker.getDocumentAsync({ type: ["application/pdf", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "image/*"], copyToCacheDirectory: true, multiple: true });
+/** PDFs and Excel sheets from the phone's files. With `cad`, any file can be picked, as phones have no type for drawings; toLocal checks it. */
+export async function pickDocument(folder: string, cad = false): Promise<LocalFile[]> {
+  const r = await DocumentPicker.getDocumentAsync({ type: cad ? "*/*" : ["application/pdf", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "image/*"], copyToCacheDirectory: true, multiple: true });
   if (r.canceled) return [];
   return r.assets.map((a) => toLocal(a.uri, a.mimeType ?? "application/octet-stream", a.name, folder, {}));
 }

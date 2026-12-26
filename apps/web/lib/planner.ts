@@ -1,5 +1,6 @@
-import { db, plannerVersions, desc, eq, type PlannerVersion } from "@site/db";
-import { buildHouse, withPascal, type Layout, type Scene } from "@site/planner";
+import { db, plannerVersions, documents, desc, eq, type PlannerVersion } from "@site/db";
+import { buildHouse, buildPlan, readIfc, withPascal, CadError, type Layout, type Plan, type Scene } from "@site/planner";
+import { getFile } from "./storage";
 import { L } from "./design/layout";
 
 /* The 3D planner's history. Append-only: the database refuses updates and deletes, so a change is a new version. */
@@ -63,4 +64,13 @@ export function parseScene(raw: unknown): Scene | null {
   if (!s.rootNodeIds.every((id) => typeof id === "string" && id in s.nodes)) return null;
   if (JSON.stringify(s).length > 5_000_000) return null;
   return { nodes: s.nodes, rootNodeIds: s.rootNodeIds, collections: s.collections ?? {}, materials: s.materials ?? {}, ...(s.installedPlugins ? { installedPlugins: s.installedPlugins } : {}) };
+}
+
+/** The 3D scene of a drawing sent in the chat, built fresh each time: from its rooms and walls, or from the IFC file itself. */
+export async function draftScene(d: { plan?: Plan | null; ifc?: unknown }, documentId: number | null): Promise<Scene> {
+  if (d.plan) return (await buildPlan(d.plan)).scene;
+  const doc = documentId ? await db.select().from(documents).where(eq(documents.id, documentId)).get() : null;
+  const bytes = doc && (await getFile(doc.fileKey));
+  if (!bytes) throw new CadError("The drawing file is missing. Send it again.");
+  return (await readIfc(bytes)).scene;
 }

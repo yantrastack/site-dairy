@@ -48,7 +48,7 @@ export default function Khata() {
           <Err error={err} />
           <Btn label="Save payment" onPress={pay} busy={busy} disabled={!amount} />
         </Card>}
-        {q.data.entries.map((e) => <Row key={e.id} title={`${e.kind === "purchase" ? "Bought" : e.kind === "payment" ? "Paid" : e.kind} ${inr(e.amount)}`} sub={[fmtDate(e.date, true), e.mode, e.note].filter(Boolean).join(" · ")} tone={e.kind === "purchase" ? "wait" : "ok"} />)}
+        {q.data.entries.map((e) => <Row key={e.id} title={`${e.kind === "purchase" ? "Bought" : e.kind === "payment" ? "Paid" : e.kind === "advance" ? "Advance" : e.kind} ${inr(e.amount)}`} sub={[fmtDate(e.date, true), e.mode, e.note].filter(Boolean).join(" · ")} tone={e.kind === "purchase" ? "wait" : "ok"} />)}
       </>}
     </Screen>
   );

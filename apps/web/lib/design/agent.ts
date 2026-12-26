@@ -19,17 +19,17 @@ function need(id: unknown) {
   return r;
 }
 
-function tools(c: Ctx): Tool[] {
+export function tools(c: Ctx): Tool[] {
   return [
     { name: "list_rooms", description: "All rooms with id, unit (2BHK ours / 1BHK rent / common), floor, size, area and the design in use now.", parameters: obj(),
-      run: async () => { const cur = await currentSpecs(); return ROOMS.map((r) => ({ id: r.id, name: r.name, unit: r.unit, level: r.lv, kind: r.kind, size: `${size(r).ns}' N-S × ${size(r).ew}' E-W`, sft: area(r), version: cur[r.id].version, design: describe(cur[r.id].spec) })); } },
+      run: async () => { const cur = await currentSpecs(); return ROOMS.map((r) => ({ id: r.id, name: r.name, unit: r.unit, floor: (L.levelNames as Record<string, string>)[r.lv], kind: r.kind, size: r.dims, sizeWithWalls: `${size(r).ns}' N-S × ${size(r).ew}' E-W`, sft: area(r), version: cur[r.id].version, design: describe(cur[r.id].spec) })); } },
     { name: "get_room", description: "One room in full: size, design in use, doors/windows, furniture, bath fittings, electrical points, pipes, what to buy, rule checks, and which other rooms share its floor or wall colour.",
       parameters: obj({ room: roomArg }, ["room"]),
       run: async (a) => {
         const r = need(a.room), all = await currentSpecs(), s = all[r.id].spec, it = roomItems(r), n = roomNeeds(r, s);
         const specs = Object.fromEntries(Object.entries(all).map(([k, v]) => [k, v.spec]));
         return {
-          id: r.id, name: r.name, unit: r.unit, level: r.lv, sft: area(r), size: size(r), drawing: r.dims, version: all[r.id].version, design: s,
+          id: r.id, name: r.name, unit: r.unit, level: r.lv, sft: area(r), size: r.dims, sizeWithWalls: size(r), version: all[r.id].version, design: s,
           openings: it.openings.map((o) => `${o.id} ${o.name} ${o.w}'×${o.h}' (${o.spec})`),
           furniture: it.furniture.map((f) => f.label), fittings: it.fixtures.map((f) => f.label), points: n.points, pipes: it.pipes.map((p) => p.label),
           buy: { floorSft: n.buySft, tiles: n.tiles, paintSft: n.paintSft, paintLitres: n.paintLitres, skirtingFt: n.skirtingFt, wallTileSft: n.dadoSft },

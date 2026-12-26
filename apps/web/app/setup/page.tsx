@@ -26,7 +26,7 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
   const code = setupCodeState();
   if (code === "missing") return (
     <div className="brand-login">
-      <div className="box form"><h1>Set up BuildDiary</h1>
+      <div className="box form"><h1>Set up Site Diary</h1>
         <div className="err" role="alert">Add a SETUP_CODE environment variable in Vercel (any long random text), redeploy, then open this page again.</div>
       </div>
     </div>
@@ -34,7 +34,7 @@ export default async function Setup({ searchParams }: { searchParams: Promise<{ 
   return (
     <div className="brand-login">
       <form action={createOwner} className="box form">
-        <div><h1>Set up BuildDiary</h1><p className="lead">Create the owner account. You can add family, engineer and site workers after this.</p></div>
+        <div><h1>Set up Site Diary</h1><p className="lead">Create the owner account. You can add family, engineer and site workers after this.</p></div>
         {error && <div className="err" role="alert">{error}</div>}
         {code === "required" && <div><label htmlFor="code">Setup code</label><input id="code" name="code" required autoComplete="off" /></div>}
         <div><label htmlFor="name">Your name</label><input id="name" name="name" required autoComplete="name" /></div>

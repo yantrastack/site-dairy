@@ -1,6 +1,6 @@
 import { db, contacts, bills, billItems, ledger, permits, quotes, quoteItems, documents, eq, and, sql, type User } from "@site/db";
 import { audit } from "./audit";
-import { LEDGER_KINDS, type LedgerKind } from "@site/shared";
+import { LEDGER_KINDS, isPaid, type LedgerKind } from "@site/shared";
 
 type DB = typeof db;
 
@@ -78,13 +78,14 @@ export async function saveQuote(user: User, q: QuoteInput) {
 
 export type EntryInput = { contactId: number; kind: LedgerKind; amount: number; billId: number | null; date: string; mode: string | null; source: string | null; note: string | null };
 
-/** A payment, return, credit note or credit purchase on a dealer's khata. A payment against a bill can never take it past its total, even when two people pay at once. */
+/** A payment, advance, return, credit note or credit purchase on a dealer's khata. A payment against a bill can never take it past its total, even when two people pay at once. */
 export async function addLedgerEntry(user: User, e: EntryInput, d: DB = db) {
   if (!LEDGER_KINDS.includes(e.kind)) throw new SaveError("Pick what this is.");
   if (!Number.isInteger(e.amount) || e.amount <= 0) throw new SaveError("Enter an amount more than zero.");
   if (!(await d.select({ id: contacts.id }).from(contacts).where(eq(contacts.id, e.contactId)).get())) throw new SaveError("That dealer was not found.");
-  const payment = e.kind === "payment";
-  const row = { contactId: e.contactId, date: e.date, kind: e.kind, amount: e.amount, billId: e.billId, mode: payment ? e.mode : null, source: payment ? e.source || "own" : null, note: e.note, createdBy: user.id };
+  const payment = e.kind === "payment", paid = isPaid(e.kind);
+  if (e.kind === "advance" && e.billId) throw new SaveError("An advance is not for one bill. Choose Paid instead.");
+  const row = { contactId: e.contactId, date: e.date, kind: e.kind, amount: e.amount, billId: e.billId, mode: paid ? e.mode : null, source: paid ? e.source || "own" : null, note: e.note, createdBy: user.id };
   let id: number;
   if (e.billId && payment) {
     const b = await d.select().from(bills).where(eq(bills.id, e.billId)).get();

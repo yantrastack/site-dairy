@@ -44,14 +44,28 @@ export const UploadComplete = z.object({
 
 export const MeasurementInput = z.object({ room: text(40), label: z.string().trim().min(1).max(80), valueMm: z.number().int().positive().max(1_000_000), method: z.enum(["tape", "ar", "laser"]).default("tape"), note: text(200) });
 
+/** Rings at a time, or (on the phone) on reaching or leaving a place. */
+export const ReminderInput = z.object({
+  title: z.string().trim().min(1).max(200), dueAt: z.string().datetime({ offset: true }).nullish(),
+  place: z.object({ name: z.string().trim().min(1).max(80), lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180), on: z.enum(["arrive", "leave"]) }).nullish(),
+}).refine((r) => !r.dueAt !== !r.place, "Choose a time or a place.");
+export const ReminderPatch = z.union([z.object({ done: z.boolean() }), ReminderInput]);
+
+/** `replaces`: the address this phone or browser was registered with before, so one device never gets an alert twice. */
+const replaces = z.string().max(1000).nullish();
 export const PushSubscribe = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("expo"), token: z.string().min(10).max(200), deviceName: text(80) }),
+  z.object({ kind: z.literal("expo"), token: z.string().min(10).max(200), deviceName: text(80), replaces }),
+  z.object({ kind: z.literal("fcm"), token: z.string().min(10).max(1000), deviceName: text(80), replaces }),
   z.object({ kind: z.literal("webpush"), endpoint: z.url().max(1000), keys: z.object({ p256dh: z.string().max(200), auth: z.string().max(100) }), deviceName: text(80) }),
 ]);
 
 export const Heartbeat = z.object({ uptimeS: z.number().int().min(0), camera: z.enum(["up", "down"]).nullish(), rssi: z.number().int().nullish() });
 export const DeviceInput = z.object({ kind: z.enum(["esp32", "beacon", "camera"]), name: z.string().trim().min(1).max(60) });
 
+/** One message to the AI chat. `messages` is what phones with an older app still send. */
+export const ChatTurn = z.object({ chatId: id.nullish(), text: z.string().trim().max(4000).default(""), documentIds: z.array(id).max(5).default([]) })
+  .refine((t) => t.text || t.documentIds.length, "Type a message or add a file.");
+export const DraftAction = z.object({ action: z.enum(["save", "drop"]) });
 export const AgentTurn = z.object({ messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1).max(4000) })).min(1).max(30) });
 
 export type Infer<T extends z.ZodType> = z.infer<T>;

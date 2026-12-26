@@ -29,6 +29,20 @@
       "when": 1796897856373,
       "tag": "0003_mobile_app",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798058994064,
+      "tag": "0004_reminders",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1798272192087,
+      "tag": "0005_ai_chat",
+      "breakpoints": true
     }
   ]
 }

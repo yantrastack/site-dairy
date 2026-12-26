@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BuildDiary — Plan: realistic house walkthrough (Unreal Engine)</title>
+<title>Site Diary — Plan: realistic house walkthrough (Unreal Engine)</title>
 <style>
   :root {
     --ink: #14213D; --muted: #5B6478; --line: #DCE1EA; --bg: #EEF1F6;
@@ -113,7 +113,7 @@
 <section id="answer">
   <h2><span class="n">1</span>Short answer: yes, very possible</h2>
   <p>Near-photo-real interiors are normal today for a house this size. The hard part (an accurate model of our house) is already done: every room, wall, door, window, light, socket and pipe sits in <code>apps/web/lib/design/layout.json</code> with real feet-and-inches coordinates. We only need to send that into a real-time engine and give it good materials.</p>
-  <div class="callout ok"><b>Recommendation:</b> start with <b>Twinmotion</b> (no code, days). Move to a custom <b>Unreal Engine 5</b> app only if we want tile choices linked to BuildDiary and costs. Both are from Epic, both are free for us, both run on Mac and Windows, and the same model file works in both.</div>
+  <div class="callout ok"><b>Recommendation:</b> start with <b>Twinmotion</b> (no code, days). Move to a custom <b>Unreal Engine 5</b> app only if we want tile choices linked to Site Diary and costs. Both are from Epic, both are free for us, both run on Mac and Windows, and the same model file works in both.</div>
 </section>
 
 <section id="have">
@@ -146,14 +146,14 @@
     <tr><td>The Sims, House Flipper 2</td><td>Games</td><td>Fun building and decorating</td><td>Can't load our real plan or sizes; no pipes or wires; not accurate</td></tr>
     <tr class="grp"><td colspan="4">Unreal starting points</td></tr>
     <tr><td><b>Product Configurator template</b> (Epic, in Unreal)</td><td>Free, maintained</td><td>Variant switching (tile A/B/C, paint sets) with a ready menu</td><td>Needs our house imported (phase 0 file)</td></tr>
-    <tr><td>Paid Fab plugins (ArchViz Experience, ProArchVizTool)</td><td>Paid</td><td>Walk + material menus ready-made, UE 5.8</td><td>Cost; still no MEP or BuildDiary link</td></tr>
+    <tr><td>Paid Fab plugins (ArchViz Experience, ProArchVizTool)</td><td>Paid</td><td>Walk + material menus ready-made, UE 5.8</td><td>Cost; still no MEP or Site Diary link</td></tr>
     <tr><td>GitHub UE5_ArchVis_Configurator, Interactive_Interiors_Code</td><td>Repos</td><td>Ideas only</td><td>4★ / 0★, last change 2021–23, one has no licence (can't reuse its code)</td></tr>
     <tr class="grp"><td colspan="4">Web (three.js) repos</td></tr>
     <tr><td>Pascal editor (<code>@pascal-app/*</code>)</td><td><b>Already in our /planner</b></td><td>Edit the house in the browser</td><td>Browser-level realism</td></tr>
     <tr><td>threejs-sims-house-builder (MIT, 133★, active), blueprint-js (MIT, 591★), blueprint3d-modern (MIT)</td><td>Repos</td><td>Floor planner, walk mode, .glb export</td><td>Same realism as what we have; nothing to gain by switching</td></tr>
     <tr><td>IfcOpenShell (LGPL, 3k★)</td><td>Library</td><td>Write our house as IFC with proper pipe and cable systems</td><td>Only needed if we want BIM/IFC</td></tr>
   </table></div>
-  <div class="callout ok"><b>What this changes:</b> phase 1 stays Twinmotion. Phase 2 starts from Epic's free <b>Product Configurator</b> template instead of building menus from zero: less work. Our own part is the bit nobody has: turning <code>layout.json</code> (with pipes and points) into the model, and the BuildDiary link.</div>
+  <div class="callout ok"><b>What this changes:</b> phase 1 stays Twinmotion. Phase 2 starts from Epic's free <b>Product Configurator</b> template instead of building menus from zero: less work. Our own part is the bit nobody has: turning <code>layout.json</code> (with pipes and points) into the model, and the Site Diary link.</div>
 </section>
 
 <section id="tools">
@@ -172,7 +172,7 @@
 
 <section id="pipe">
   <h2><span class="n">5</span>How it works</h2>
-  <pre>layout.json + room specs (BuildDiary)
+  <pre>layout.json + room specs (Site Diary)
         │  ① "Download 3D model" button in /planner (three.js GLTFExporter, already installed)
         ▼
    house.glb   ← every surface named: floor_bed1, wall_bed1_N, dado_bath1, door_D1, pipe_HW_12, point_S6_44 …
@@ -184,7 +184,7 @@
    Walkthrough app (Mac .app + Windows .exe)
         │  ⑤ (phase 3) GET /api/v1/design → latest tiles &amp; paint; POST a chosen look back as a new version
         ▼
-   BuildDiary design studio history</pre>
+   Site Diary design studio history</pre>
   <p>Because every surface carries our room id in its name, a re-export after the plan changes updates the shell without losing the materials we set up. The model is never drawn by hand.</p>
 </section>
 
@@ -203,7 +203,7 @@
     <tr><td>Granite / marble for kitchen top, stairs, pooja, columns</td><td>Yes</td><td>Menu</td></tr>
     <tr><td>Doors, windows, grills, railings, kitchen cabinets</td><td>Swap models</td><td>Menu</td></tr>
     <tr><td>Photo of a real tile from the shop → used as the texture</td><td>Yes</td><td>Yes (reuse design-studio uploads)</td></tr>
-    <tr><td>Compare A/B looks side by side, save named looks</td><td>Scenes</td><td>Yes, saved to BuildDiary</td></tr>
+    <tr><td>Compare A/B looks side by side, save named looks</td><td>Scenes</td><td>Yes, saved to Site Diary</td></tr>
     <tr><td>Show cost change of a tile choice (from estimate)</td><td>No</td><td>Yes</td></tr>
     <tr class="grp"><td colspan="3">Plumbing &amp; electrical</td></tr>
     <tr><td>X-ray: walls turn see-through, pipes in their colours (cold blue, hot red, soil brown…)</td><td>Layers</td><td>One key, labels on hover</td></tr>
@@ -220,10 +220,10 @@
     <tr><td>0</td><td>“Download 3D model (.glb)” button in <code>/planner</code>: walls with door/window holes, floors, slabs, openings, fixtures, furniture boxes, points, pipes, each named by id. Small test that names are unique.</td><td>1–2 days</td><td>One file that opens in Twinmotion, Unreal, Blender</td></tr>
     <tr><td>1</td><td>Twinmotion: import, set sun to our site, apply tile/paint/wood materials, swap furniture from its library, save 3–4 camera tours</td><td>1 week (evenings)</td><td>Photo-real walk on both PCs, pictures and video for family and the mason</td></tr>
     <tr><td>2</td><td>Unreal app from Epic's Product Configurator template: first-person walk, floor switch, sun-time slider, X-ray toggle, click-a-surface material menu, packaged .exe and .app</td><td>3–4 weeks</td><td>Our own game-like app</td></tr>
-    <tr><td>3</td><td>Link to BuildDiary: read room specs and tile catalog from <code>/api/v1</code>, save a look back as a design version, show cost difference, clash list</td><td>2 weeks</td><td>Choices in the app = the plan the workers follow</td></tr>
+    <tr><td>3</td><td>Link to Site Diary: read room specs and tile catalog from <code>/api/v1</code>, save a look back as a design version, show cost difference, clash list</td><td>2 weeks</td><td>Choices in the app = the plan the workers follow</td></tr>
     <tr><td>4 <span class="chip c-info">optional</span></td><td>VR with a Quest headset on the Windows PC; Blender Cycles posters of each room</td><td>1 week</td><td>Stand inside the house at real size</td></tr>
   </table></div>
-  <div class="callout">Do phase 0 + 1 first and decide after. If Twinmotion already answers “how will it look?”, phases 2–3 are only worth it for the BuildDiary link and the cost view.</div>
+  <div class="callout">Do phase 0 + 1 first and decide after. If Twinmotion already answers “how will it look?”, phases 2–3 are only worth it for the Site Diary link and the cost view.</div>
 </section>
 
 <section id="pcs">
@@ -240,7 +240,7 @@
   <ul>
     <li><b>Colours on screen are not the real tile.</b> Screens differ; always confirm with a sample in daylight. Using a photo of the actual tile helps a lot.</li>
     <li><b>Only as right as the data.</b> Wrong sizes in <code>layout.json</code> show up wrong in 3D. Items marked ⚠ in <code>house-design.html</code> (e.g. the rented-flat bath) must be settled first.</li>
-    <li><b>Pipes and wires are our plan, not as-built.</b> After work starts, mark changes in BuildDiary or the X-ray view lies. Take wall photos before plastering.</li>
+    <li><b>Pipes and wires are our plan, not as-built.</b> After work starts, mark changes in Site Diary or the X-ray view lies. Take wall photos before plastering.</li>
     <li><b>Furniture is ours to choose.</b> Phase 0 gives boxes of the right size; real-looking sofas and beds come from free libraries and may not match the exact shop model.</li>
     <li><b>Unreal has a learning curve</b> for the editor work (lighting, menus). Twinmotion does not.</li>
     <li>Structure is not checked: this is a look-and-plan tool, not structural design.</li>
@@ -255,7 +255,7 @@
       <ul>
         <li>.glb export button and its test</li>
         <li>Unreal Python script: import, assign materials by name, place real models in fixture boxes, set sun</li>
-        <li>C++/Blueprint logic: walk, X-ray, material menu, BuildDiary API calls</li>
+        <li>C++/Blueprint logic: walk, X-ray, material menu, Site Diary API calls</li>
         <li><code>/api/v1/design</code> endpoint for specs and catalog</li>
       </ul></td><td>
       <ul>

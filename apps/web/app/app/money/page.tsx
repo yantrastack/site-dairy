@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { db, ledger, funding, eq, sql } from "@site/db";
+import { db, ledger, funding, eq, sql, inArray } from "@site/db";
 import { ctx } from "@/lib/ctx";
 import { getDues } from "@/lib/queries";
 import { inr, fmtDate, lakh } from "@site/shared";
@@ -13,7 +13,7 @@ export default async function Money({ searchParams }: { searchParams: Promise<{ 
   const { error } = await searchParams;
   const [dues, bySource, spent, plan] = await Promise.all([
     getDues(),
-    db.select({ source: ledger.source, paid: sql<number>`sum(${ledger.amount})` }).from(ledger).where(eq(ledger.kind, "payment")).groupBy(ledger.source),
+    db.select({ source: ledger.source, paid: sql<number>`sum(${ledger.amount})` }).from(ledger).where(inArray(ledger.kind, ["payment", "advance"])).groupBy(ledger.source),
     db.select({ n: sql<number>`coalesce(sum(case when ${ledger.kind} = 'purchase' then ${ledger.amount} when ${ledger.kind} in ('return','credit_note') then -${ledger.amount} else 0 end), 0)` }).from(ledger).get(),
     db.select().from(funding),
   ]);

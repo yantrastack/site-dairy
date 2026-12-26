@@ -8,9 +8,14 @@ node_modules
 *.db
 *.db-journal
 coverage
+.e2e
+.evals
 next-env.d.ts
 .vercel
 .claude/settings.local.json
 *.tsbuildinfo
 .DS_Store
 apps/firmware/**/config.h
+google-services.json
+GoogleService-Info.plist
+*firebase-adminsdk*.json

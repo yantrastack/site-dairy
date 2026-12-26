@@ -2,7 +2,6 @@ import Link from "next/link";
 import { ctx } from "@/lib/ctx";
 import { AppBar } from "@/components/appbar";
 import { Icon } from "@/components/icons";
-import { House } from "@/components/house";
 import { getStages, getToday, getDues, pendingPermits, inboxCount, purchasesWaiting, dayNumber } from "@/lib/queries";
 import { getWeather } from "@/lib/weather";
 import { inr, fmtDate, initials } from "@site/shared";
@@ -15,6 +14,7 @@ export default async function Home() {
     can("review") ? inboxCount() : 0, can("purchases.approve") ? purchasesWaiting() : [],
   ]);
   const now = stages.find((s) => s.status === "now") ?? stages.find((s) => s.status === "todo");
+  const next = now && stages.find((s) => s.position > now.position && s.status === "todo");
   const done = stages.filter((s) => s.status === "done").length;
   const owing = dues.filter((d) => d.owed > 0).slice(0, 3);
   const toApprove = waiting.filter((p) => p.status === "requested");
@@ -25,11 +25,13 @@ export default async function Home() {
     <main>
       <div className="home">
         <section className="hero a-hero">
-          <div className="day">{day ? (locale === "te" ? `${day}వ ${t("Day")}` : `Day ${day}`) : "G+1"}</div>
-          <div className="stage">{now?.name ?? "All stages done"}</div>
-          <div className="sub">Stage {now?.position ?? stages.length} of {stages.length}, {done} done{now?.status === "now" ? `, ${now.progress}% of this stage` : ""}</div>
-          <House stages={stages} />
-          <div className="legend"><span><i style={{ background: "#fff" }} />{t("Built")}</span><span><i style={{ background: "var(--hivis)" }} />{t("Now")}</span><span><i style={{ border: "1px dashed #fff" }} />{t("Next")}</span></div>
+          <div className="top">
+            <div><div className="day">{day ? (locale === "te" ? `${day}వ ${t("Day")}` : `Day ${day}`) : "G+1"}</div>
+              <div className="stage">{now?.name ?? "All stages done"}</div></div>
+            {now?.status === "now" && <div className="pct"><b>{now.progress}%</b>of this stage</div>}
+          </div>
+          <div className="steps" aria-hidden="true">{stages.map((s) => <i key={s.id} className={s.status} style={s.status === "now" ? { "--p": `${s.progress}%` } as React.CSSProperties : undefined} />)}</div>
+          <div className="foot"><span>Stage {now?.position ?? stages.length} of {stages.length}, {done} done</span>{next && <span>{t("Next")}: {next.name}</span>}</div>
         </section>
 
         <div className="sec a-today">

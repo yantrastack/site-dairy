@@ -8,7 +8,7 @@ import { AppBar } from "@/components/appbar";
 import { Submit } from "@/components/submit";
 import { addEntry, updateContact } from "../actions";
 
-const KIND = { purchase: "Bought", payment: "Paid", return: "Returned", credit_note: "Credit note" } as const;
+const KIND = { purchase: "Bought", payment: "Paid", advance: "Advance", return: "Returned", credit_note: "Credit note" } as const;
 
 export default async function Khata({ params, searchParams }: { params: Promise<{ contactId: string }>; searchParams: Promise<{ error?: string; ok?: string; bill?: string }> }) {
   const { t, can, locale } = await ctx("money");
@@ -34,7 +34,7 @@ export default async function Khata({ params, searchParams }: { params: Promise<
           <input type="hidden" name="contactId" value={id} />
           {sp.error && <div className="err" role="alert">{sp.error}</div>}
           <div className="radio-seg" role="radiogroup" aria-label="Type">
-            {(["payment", "return", "credit_note", "purchase"] as const).map((k) => <label key={k}><input type="radio" name="kind" value={k} defaultChecked={k === "payment"} /><span>{KIND[k]}</span></label>)}
+            {(["payment", "advance", "return", "credit_note", "purchase"] as const).map((k) => <label key={k}><input type="radio" name="kind" value={k} defaultChecked={k === "payment"} /><span>{KIND[k]}</span></label>)}
           </div>
           <div className="two"><div><label htmlFor="amount">Amount (₹)</label><input id="amount" name="amount" inputMode="numeric" required /></div><div><label htmlFor="date">{t("Date")}</label><input id="date" name="date" type="date" defaultValue={today()} /></div></div>
           <div className="two">
@@ -43,7 +43,7 @@ export default async function Khata({ params, searchParams }: { params: Promise<
           </div>
           <div><label htmlFor="billId">Against bill (optional)</label><select id="billId" name="billId" defaultValue={sp.bill ?? ""}><option value="">— Not for one bill —</option>{open.map((b) => <option key={b.id} value={b.id}>{b.billNo}, {fmtDate(b.date, true)}, {inr(b.total - b.paid)} due</option>)}</select></div>
           <div><label htmlFor="note">Note</label><input id="note" name="note" placeholder="e.g. Returned 4 tins of paint" /></div>
-          <p className="note" style={{ margin: 0 }}>“Bought” is for goods taken on credit before the bill comes. “Returned” and “Credit note” reduce what we owe.</p>
+          <p className="note" style={{ margin: 0 }}>“Bought” is for goods taken on credit before the bill comes, or work a mastri has finished. “Advance” is money given before the bill or the work. “Returned” and “Credit note” reduce what we owe.</p>
           <Submit className="btn blue wide">{t("Save")}</Submit>
         </form>
       </details>}

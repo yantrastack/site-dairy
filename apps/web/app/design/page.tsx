@@ -24,7 +24,7 @@ export default async function DesignHome() {
     <>
       <header className="dz-head">
         <div><h1>House design studio</h1><p className="note">Every room in 3D. Try colours, tiles and marble, upload your own, and ask the AI designer. Every change is kept.</p></div>
-        <div className="dz-acts"><NameField signedIn={user?.name ?? null} />{user && <Link className="pill" href="/app">BuildDiary</Link>}<ThemeToggle /></div>
+        <div className="dz-acts"><NameField signedIn={user?.name ?? null} />{user && <Link className="pill" href="/app">Site Diary</Link>}<ThemeToggle /></div>
       </header>
 
       {GROUPS.map(([unit, title]) => (

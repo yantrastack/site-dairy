@@ -1,4 +1,4 @@
-import { sqliteTable, integer, text, real, uniqueIndex, index } from "drizzle-orm/sqlite-core";
+import { sqliteTable, integer, text, real, blob, uniqueIndex, index } from "drizzle-orm/sqlite-core";
 
 const id = () => integer("id").primaryKey({ autoIncrement: true });
 const createdAt = () => integer("created_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date());
@@ -80,6 +80,7 @@ export const documents = sqliteTable("documents", {
   status: text("status").notNull().default("ok"), // ok | review | rejected
   extracted: text("extracted"), // JSON from the document reader agent
   extractError: text("extract_error"),
+  text: text("text"), // what the file says or shows, written by the AI reader; searched by the chat
   linkType: text("link_type"), // bill | permit | quote | daily | issue | purchase | measurement
   linkId: integer("link_id"),
   lat: real("lat"),
@@ -120,16 +121,16 @@ export const billItems = sqliteTable("bill_items", {
   amount: integer("amount").notNull(),
 });
 
-/** One running account per dealer (khata). purchase adds to what we owe; payment / return / credit_note reduce it. */
+/** One running account per dealer (khata). purchase adds to what we owe; payment / advance / return / credit_note reduce it. */
 export const ledger = sqliteTable("ledger", {
   id: id(),
   contactId: integer("contact_id").notNull().references(() => contacts.id),
   date: text("date").notNull(),
-  kind: text("kind").notNull(), // purchase | payment | return | credit_note
+  kind: text("kind").notNull(), // purchase | payment | advance | return | credit_note
   amount: integer("amount").notNull(), // always positive
   billId: integer("bill_id").references(() => bills.id, { onDelete: "set null" }),
   mode: text("mode"), // UPI | Bank | Cash
-  source: text("source"), // own | loan | family (payments only)
+  source: text("source"), // own | loan | family (payments and advances only)
   note: text("note"),
   createdBy: integer("created_by").references(() => users.id),
   createdAt: createdAt(),
@@ -265,6 +266,51 @@ export const quoteItems = sqliteTable("quote_items", {
 }, (t) => [index("quote_items_quote_idx").on(t.quoteId)]);
 
 /* ---------- AI ---------- */
+/** A conversation with the AI helper. Only the person who had it can open it. */
+export const chats = sqliteTable("chats", {
+  id: id(),
+  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  channel: text("channel").notNull(), // web | app | telegram
+  title: text("title").notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
+  createdAt: createdAt(),
+}, (t) => [index("chats_user_idx").on(t.userId, t.updatedAt)]);
+
+export const chatMessages = sqliteTable("chat_messages", {
+  id: id(),
+  chatId: integer("chat_id").notNull().references(() => chats.id, { onDelete: "cascade" }),
+  role: text("role").notNull(), // user | assistant
+  text: text("text").notNull(),
+  meta: text("meta"), // JSON: files sent, agents asked, sources used, drafts shown
+  createdAt: createdAt(),
+}, (t) => [index("chat_messages_chat_idx").on(t.chatId)]);
+
+/** Something the chat understood but nobody has confirmed yet. It reaches the real tables only when a person taps Save. */
+export const drafts = sqliteTable("drafts", {
+  id: id(),
+  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  chatId: integer("chat_id").references(() => chats.id, { onDelete: "set null" }),
+  kind: text("kind").notNull(), // see apps/web/lib/drafts.ts
+  data: text("data").notNull(), // JSON
+  documentId: integer("document_id").references(() => documents.id),
+  status: text("status").notNull().default("open"), // open | saving | saved | dropped
+  resultId: integer("result_id"),
+  createdAt: createdAt(),
+}, (t) => [index("drafts_status_idx").on(t.status)]);
+
+/** Text the chat can search by meaning. Rebuilt from the real records at any time (lib/memory.ts), except notes, which live here. */
+export const memory = sqliteTable("memory", {
+  id: id(),
+  source: text("source").notNull(), // doc | daily | issue | note
+  refId: integer("ref_id").notNull(), // row in the source table; for notes, who wrote it
+  part: integer("part").notNull().default(0), // long papers are split
+  text: text("text").notNull(),
+  perm: text("perm").notNull(), // who may find it: a permission from packages/shared
+  model: text("model"), // embedding model; null = not embedded yet
+  embedding: blob("embedding", { mode: "buffer" }), // little-endian float32, read by libSQL's vector_distance_cos
+  createdAt: createdAt(),
+}, (t) => [index("memory_source_idx").on(t.source, t.refId)]);
+
 export const agentRuns = sqliteTable("agent_runs", {
   id: id(),
   userId: integer("user_id").references(() => users.id),
@@ -336,19 +382,35 @@ export const plannerVersions = sqliteTable("planner_versions", {
 export const pushSubscriptions = sqliteTable("push_subscriptions", {
   id: id(),
   userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  kind: text("kind").notNull(), // expo | webpush
-  endpoint: text("endpoint").notNull().unique(), // Expo push token, or the Web Push endpoint URL
+  kind: text("kind").notNull(), // expo | webpush | fcm
+  endpoint: text("endpoint").notNull().unique(), // Expo push token, Web Push endpoint URL, or Firebase token / installation ID
   keys: text("keys"), // JSON { p256dh, auth } for Web Push
   deviceName: text("device_name"),
   lastOkAt: integer("last_ok_at", { mode: "timestamp" }),
+  remindersAt: integer("reminders_at", { mode: "timestamp_ms" }), // phones: rings its owner's reminders itself, as they were at this moment
   createdAt: createdAt(),
 });
+
+/** A person's own reminder. Either a time (dueAt), or a place their phone watches (place, lat, lng, on). */
+export const reminders = sqliteTable("reminders", {
+  id: id(),
+  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  dueAt: integer("due_at", { mode: "timestamp_ms" }),
+  place: text("place"),
+  lat: real("lat"),
+  lng: real("lng"),
+  on: text("on_what", { enum: ["arrive", "leave"] }),
+  doneAt: integer("done_at", { mode: "timestamp_ms" }),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  createdAt: createdAt(),
+}, (t) => [index("reminders_user_idx").on(t.userId), index("reminders_due_idx").on(t.dueAt)]);
 
 /** One row per alert per person, written before sending, so a retried cron never sends the same alert twice. */
 export const notificationLog = sqliteTable("notification_log", {
   id: id(),
   userId: integer("user_id").notNull(),
-  kind: text("kind").notNull(), // evening | issue | purchase | review | device | permit
+  kind: text("kind").notNull(), // evening | issue | purchase | review | device | permit | reminder
   ref: text("ref").notNull(),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("notification_log_uq").on(t.userId, t.kind, t.ref)]);

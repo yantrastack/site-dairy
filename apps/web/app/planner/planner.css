@@ -5,7 +5,7 @@
 @source "../../../../packages/planner/node_modules/@pascal-app/viewer/dist";
 @source "../../../../packages/planner/src";
 
-.pl-root { position: fixed; inset: 0; }
+.pl-root { position: fixed; inset: 0; background: #0b1126; color: #e8ecf6; color-scheme: dark; }
 .pl-loading { position: fixed; inset: 0; display: grid; place-items: center; font: 16px system-ui, sans-serif; background: #0b1126; color: #e8ecf6; }
 .pl-status { font-size: 13px; opacity: .8; white-space: nowrap; padding: 0 8px; }
 .pl-panel { display: flex; flex-direction: column; gap: 8px; height: 100%; padding: 12px; font-size: 14px; }

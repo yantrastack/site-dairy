@@ -24,7 +24,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <>
       <div className="shell">{children}</div>
-      <Nav phone={phone} groups={groups} addLabel={t("Add")} brand="BuildDiary" sub={`${user.name}`} />
+      <Nav phone={phone} groups={groups} addLabel={t("Add")} brand="Site Diary" sub={`${user.name}`} />
     </>
   );
 }

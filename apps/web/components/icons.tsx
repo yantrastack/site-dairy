@@ -14,6 +14,7 @@ const P = {
   shield: <><path d="M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6z" /><path d="m9 12 2 2 4-4" /></>,
   check: <path d="m5 12 4 4 10-10" />,
   x: <path d="M6 6l12 12M18 6 6 18" />,
+  mic: <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></>,
   clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
   back: <path d="M15 5l-7 7 7 7" />,
   search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></>,

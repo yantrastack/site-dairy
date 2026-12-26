@@ -47,7 +47,7 @@ export async function heartbeat(d: typeof siteDevices.$inferSelect, hb: Infer<ty
   await db.update(siteDevices).set({ status: "up", lastSeenAt: now, camera: hb.camera ?? d.camera, meta: JSON.stringify({ uptimeS: hb.uptimeS, rssi: hb.rssi ?? null }) }).where(eq(siteDevices.id, d.id));
 }
 
-/** Cron, every 5 min: devices that went quiet are marked down once, with one alert. */
+/** Cron, every minute: devices that went quiet are marked down once, with one alert. */
 export async function watchDevices() {
   const quiet = await db.select().from(siteDevices).where(and(inArray(siteDevices.status, ["up"]), lt(siteDevices.lastSeenAt, new Date(Date.now() - DOWN_AFTER_MS))));
   for (const d of quiet) {

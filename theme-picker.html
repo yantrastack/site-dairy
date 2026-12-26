@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BuildDiary theme picker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Geist:wght@400;500;600;700&family=Figtree:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Public+Sans:wght@400;500;600;700&family=Nunito+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* shadcn token names, so a chosen theme maps 1:1 onto globals.css */
+:root{--radius:.625rem;--font:"Noto Sans";--pad:1}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:var(--font),"Noto Sans Telugu",system-ui,sans-serif;background:var(--muted);color:var(--foreground);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.te{font-family:"Noto Sans Telugu",var(--font),sans-serif;color:var(--muted-foreground);font-weight:400}
+
+/* ---------- picker bar (fixed chrome, not part of the theme) ---------- */
+.picker{position:sticky;top:0;z-index:20;background:#0f1115;color:#e9eaee;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end;padding:10px 16px;font-family:system-ui,sans-serif;font-size:12px}
+.picker label{display:flex;flex-direction:column;gap:3px;color:#9ca0ab}
+.picker select{background:#1c1f26;border:1px solid #2c3039;color:#fff;border-radius:6px;padding:5px 8px;font-size:13px;min-width:110px}
+.picker .presets{display:flex;gap:6px;flex-wrap:wrap}
+.picker .presets button,.picker .tg button,.picker .act{background:#1c1f26;border:1px solid #2c3039;color:#fff;border-radius:6px;padding:5px 10px;font-size:13px;cursor:pointer}
+.picker .presets button[aria-pressed=true],.picker .tg button[aria-pressed=true]{background:#fff;color:#0f1115;border-color:#fff}
+.picker .tg{display:flex}.picker .tg button{border-radius:0}.picker .tg button:first-child{border-radius:6px 0 0 6px}.picker .tg button:last-child{border-radius:0 6px 6px 0}
+.picker .grow{flex:1}
+.picker .act.primary{background:#fff;color:#0f1115;font-weight:600}
+.swatches{display:flex;gap:4px;flex-wrap:wrap;max-width:380px}
+.swatches button{width:20px;height:20px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+.swatches button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px #0f1115 inset}
+.note{background:#1c1f26;color:#c9ccd4;padding:8px 16px;font:12.5px system-ui,sans-serif;border-top:1px solid #2c3039}
+.note b{color:#fff}
+
+/* ---------- stage ---------- */
+.stage{padding:20px;display:flex;justify-content:center}
+.stage.phone .app{width:390px;height:844px;border-radius:36px;border:10px solid #0f1115}
+.app{container-type:inline-size;width:100%;max-width:1360px;height:calc(100vh - 140px);min-height:640px;background:var(--background);border-radius:calc(var(--radius) + 6px);overflow:hidden;display:grid;grid-template-columns:240px 1fr;border:1px solid var(--border);box-shadow:0 20px 50px -30px rgba(0,0,0,.35)}
+
+/* sidebar */
+.sb{background:var(--sidebar);border-right:1px solid var(--sidebar-border);display:flex;flex-direction:column;padding:12px;gap:2px;overflow:auto}
+.brand{display:flex;gap:10px;align-items:center;padding:6px 8px 12px}
+.logo{width:32px;height:32px;border-radius:var(--radius);background:var(--sidebar-primary);color:var(--sidebar-primary-foreground);display:grid;place-items:center}
+.brand b{display:block;font-size:14px;line-height:1.1}.brand small{color:var(--muted-foreground);font-size:12px}
+.grp{font-size:12px;color:var(--muted-foreground);padding:12px 8px 4px;font-weight:500}
+.nv{display:flex;gap:10px;align-items:center;padding:calc(7px*var(--pad)) 8px;border-radius:calc(var(--radius) - 2px);color:var(--sidebar-foreground);cursor:pointer;border:0;background:none;width:100%;text-align:left;font-size:14px}
+.nv:hover{background:var(--sidebar-accent);color:var(--sidebar-accent-foreground)}
+.nv[aria-current=page]{background:var(--sidebar-accent);color:var(--sidebar-accent-foreground);font-weight:600}
+.nv .n{margin-left:auto;font-size:11px;background:var(--primary);color:var(--primary-foreground);border-radius:999px;padding:0 7px;font-weight:600}
+.sb .me{margin-top:auto;display:flex;gap:10px;align-items:center;padding:8px;border-top:1px solid var(--sidebar-border);padding-top:12px}
+.ava{width:32px;height:32px;border-radius:999px;background:var(--muted);display:grid;place-items:center;font-weight:600;font-size:12px;flex:none}
+
+/* main */
+.mn{display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.top{display:flex;align-items:center;gap:12px;padding:10px 20px;border-bottom:1px solid var(--border);height:56px;flex:none}
+.crumb{color:var(--muted-foreground)}.crumb b{color:var(--foreground);font-weight:600}
+.search{margin-left:auto;display:flex;align-items:center;gap:8px;border:1px solid var(--input);border-radius:var(--radius);padding:6px 10px;color:var(--muted-foreground);width:240px;background:var(--background)}
+.kbd{margin-left:auto;font-size:11px;border:1px solid var(--border);border-radius:4px;padding:0 5px;background:var(--muted)}
+.content{overflow:auto;padding:calc(24px*var(--pad)) 24px 96px;flex:1}
+.ph{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:calc(20px*var(--pad))}
+.ph h1{font-size:26px;line-height:1.15;margin:0;font-weight:700;letter-spacing:-.015em}
+.ph p{margin:2px 0 0;color:var(--muted-foreground)}
+
+/* primitives (shadcn-like) */
+.ico{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:calc(36px + 4px*(var(--pad) - 1));padding:0 14px;border-radius:calc(var(--radius) - 2px);font-weight:500;border:1px solid transparent;cursor:pointer;white-space:nowrap;font-size:14px}
+.btn-p{background:var(--primary);color:var(--primary-foreground)}.btn-p:hover{opacity:.92}
+.btn-o{background:var(--background);border-color:var(--input)}.btn-o:hover{background:var(--accent)}
+.btn-s{background:var(--secondary);color:var(--secondary-foreground)}
+.btn-g{background:none}.btn-g:hover{background:var(--accent)}
+.btn-sm{height:30px;padding:0 10px;font-size:13px}
+.btn-icon{width:36px;padding:0}
+.card{background:var(--card);color:var(--card-foreground);border:1px solid var(--border);border-radius:calc(var(--radius) + 4px);padding:calc(20px*var(--pad))}
+.card h3{margin:0;font-size:15px;font-weight:600}.card .d{color:var(--muted-foreground);font-size:13px;margin:2px 0 0}
+.ch{display:flex;justify-content:space-between;align-items:start;gap:8px;margin-bottom:14px}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;padding:1px 8px;border-radius:999px;border:1px solid transparent;white-space:nowrap}
+.b-p{background:var(--primary);color:var(--primary-foreground)}
+.b-s{background:var(--secondary);color:var(--secondary-foreground)}
+.b-o{border-color:var(--border)}
+.b-d{background:color-mix(in oklch,var(--destructive) 12%,transparent);color:var(--destructive)}
+.b-ok{background:color-mix(in oklch,var(--success) 14%,transparent);color:var(--success)}
+.b-w{background:color-mix(in oklch,var(--warning) 18%,transparent);color:var(--warning-strong)}
+.input{width:100%;height:calc(36px + 4px*(var(--pad) - 1));border:1px solid var(--input);border-radius:calc(var(--radius) - 2px);padding:0 12px;background:var(--background)}
+textarea.input{height:auto;min-height:84px;padding:8px 12px;resize:vertical}
+.lbl{font-weight:500;font-size:14px;display:block;margin-bottom:6px}
+.hint{color:var(--muted-foreground);font-size:12.5px;margin-top:4px}
+.sep{height:1px;background:var(--border);margin:16px 0}
+.tabs{display:inline-flex;background:var(--muted);padding:3px;border-radius:var(--radius);gap:2px}
+.tabs button{border:0;background:none;padding:4px 12px;border-radius:calc(var(--radius) - 3px);color:var(--muted-foreground);cursor:pointer;font-weight:500}
+.tabs button[aria-selected=true]{background:var(--background);color:var(--foreground);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.prog{height:8px;background:var(--muted);border-radius:999px;overflow:hidden}.prog i{display:block;height:100%;background:var(--primary);border-radius:999px}
+.sw{width:36px;height:20px;border-radius:999px;background:var(--input);position:relative;flex:none;border:0;cursor:pointer}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--background);transition:left .15s}
+.sw[aria-checked=true]{background:var(--primary)}.sw[aria-checked=true]::after{left:18px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:500;color:var(--muted-foreground);padding:10px 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:12px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.muted{color:var(--muted-foreground)}
+.r{display:flex;align-items:center;gap:12px}
+.gap{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+/* layouts */
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.g2{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;margin-top:16px}
+.g2e{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.kpi .v{font-size:26px;font-weight:700;letter-spacing:-.02em;margin-top:6px;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:12.5px;color:var(--muted-foreground)}
+.kpi .ic{width:32px;height:32px;border-radius:calc(var(--radius) - 2px);display:grid;place-items:center;background:var(--muted);color:var(--foreground)}
+.list .it{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--border)}
+.list .it:first-child{border-top:0;padding-top:0}
+.list .it .m{flex:1;min-width:0}.list .it b{font-weight:500;display:block}.list .it small{color:var(--muted-foreground)}
+.ic2{width:36px;height:36px;border-radius:calc(var(--radius) - 2px);display:grid;place-items:center;flex:none;background:var(--muted)}
+.bars{display:flex;align-items:end;gap:10px;height:180px;padding-top:8px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:end}
+.bars span{width:100%;border-radius:calc(var(--radius) - 4px) calc(var(--radius) - 4px) 2px 2px;display:block}
+.bars small{color:var(--muted-foreground);font-size:11.5px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:var(--muted-foreground)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.stagebar{display:flex;gap:4px;margin-top:12px}.stagebar i{flex:1;height:10px;border-radius:3px;background:var(--muted)}
+.stagebar i.d{background:var(--chart-2)}.stagebar i.n{background:var(--primary)}
+.hero{background:var(--primary);color:var(--primary-foreground);border-color:transparent}
+.hero .d{color:color-mix(in oklch,var(--primary-foreground) 75%,transparent)}
+.hero .day{font-size:44px;font-weight:700;line-height:1;letter-spacing:-.03em;margin:10px 0 4px}
+.hero .prog{background:color-mix(in oklch,var(--primary-foreground) 22%,transparent)}.hero .prog i{background:var(--primary-foreground)}
+.worker{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--border)}
+.worker:first-child{border-top:0}
+.seg{display:inline-flex;border:1px solid var(--input);border-radius:calc(var(--radius) - 2px);overflow:hidden}
+.seg button{border:0;background:var(--background);padding:5px 12px;cursor:pointer;font-weight:500;font-size:13px}
+.seg button+button{border-left:1px solid var(--input)}
+.seg button.in[aria-pressed=true]{background:var(--success);color:#fff}
+.seg button.out[aria-pressed=true]{background:var(--destructive);color:#fff}
+.empty{border:1px dashed var(--border);border-radius:calc(var(--radius) + 4px);padding:48px 20px;text-align:center}
+.empty .ic2{width:48px;height:48px;margin:0 auto 12px}
+.empty h3{margin:0 0 4px;font-size:16px}.empty p{color:var(--muted-foreground);max-width:46ch;margin:0 auto 16px}
+.photos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.photos div{aspect-ratio:4/3;border-radius:calc(var(--radius) - 2px);background:linear-gradient(135deg,var(--muted),var(--accent));display:grid;place-items:center;color:var(--muted-foreground)}
+.photos .add{border:1px dashed var(--input);background:none}
+.tabbar{display:none}
+.mob-only{display:none}
+
+/* ---------- phone width: the same app, reflowed ---------- */
+@container (max-width:720px){
+  .content{padding:16px 16px 96px}
+  .ph h1{font-size:22px}
+  .g4{grid-template-columns:1fr 1fr;gap:10px}
+  .g2,.g2e{grid-template-columns:1fr}
+  .hide-sm{display:none !important}
+  .mob-only{display:initial}
+  .kpi .v{font-size:20px}
+  .card{padding:14px}
+  .photos{grid-template-columns:repeat(3,1fr)}
+}
+@container (max-width:900px){
+  .search{width:auto}.search .t,.search .kbd{display:none}
+}
+.stage.phone .app{grid-template-columns:1fr;position:relative}
+.stage.phone .sb{display:none}
+.stage.phone .top{padding:10px 16px;height:52px}
+.stage.phone .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:absolute;left:0;right:0;bottom:0;background:var(--background);border-top:1px solid var(--border);padding:6px 4px 18px}
+.tabbar button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--muted-foreground);cursor:pointer;padding:4px 0}
+.tabbar button[aria-current=page]{color:var(--foreground);font-weight:600}
+.tabbar .ico{width:20px;height:20px}
+.tabbar .fab{width:44px;height:44px;border-radius:calc(var(--radius) + 4px);background:var(--primary);color:var(--primary-foreground);display:grid;place-items:center;margin:-14px auto 0}
+.stage.phone .content{padding-bottom:110px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0f1115;color:#fff;padding:8px 14px;border-radius:8px;font:13px system-ui;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
+.toast.on{opacity:1}
+@media (max-width:760px){.stage{padding:8px}.app{grid-template-columns:1fr;height:auto;min-height:100vh}.sb{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+ <symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M9 15l2 2 4-4"/></symbol>
+ <symbol id="users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.7.8 2.7 2.6 3 5.2"/></symbol>
+ <symbol id="alert" viewBox="0 0 24 24"><path d="M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4M12 17h.01"/></symbol>
+ <symbol id="cart" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3h2.8l2.4 12h11l2.2-8.5H6.2"/></symbol>
+ <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z"/></symbol>
+ <symbol id="layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></symbol>
+ <symbol id="wallet" viewBox="0 0 24 24"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h15v13H5a2 2 0 0 1-2-2V5"/><path d="M16 13.5h.01"/></symbol>
+ <symbol id="receipt" viewBox="0 0 24 24"><path d="M5 2.5h14v19l-3.5-2-3.5 2-3.5-2-3.5 2z"/><path d="M9 7.5h6M9 11.5h6M9 15.5h3"/></symbol>
+ <symbol id="bank" viewBox="0 0 24 24"><path d="m3 9 9-5.5L21 9M5 10v8M9.7 10v8M14.3 10v8M19 10v8M3 20.5h18"/></symbol>
+ <symbol id="file" viewBox="0 0 24 24"><path d="M14.5 2.5H6a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14.5 2.5V8H20M8.5 13h7M8.5 17h5"/></symbol>
+ <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+ <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+ <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+ <symbol id="cloud" viewBox="0 0 24 24"><path d="M17.5 19H8a5 5 0 1 1 1.3-9.8A6 6 0 0 1 21 12a3.5 3.5 0 0 1-3.5 7z"/></symbol>
+ <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></symbol>
+ <symbol id="camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7.5 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3.5z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+ <symbol id="truck" viewBox="0 0 24 24"><path d="M14 17V5H2v12h2M14 17H9M14 8h4l4 4v5h-2"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="17.5" cy="17.5" r="2"/></symbol>
+ <symbol id="filter" viewBox="0 0 24 24"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/></symbol>
+ <symbol id="down" viewBox="0 0 24 24"><path d="M12 4v12M6 11l6 6 6-6M5 20.5h14"/></symbol>
+ <symbol id="more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+ <symbol id="pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol>
+ <symbol id="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+ <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></symbol>
+ <symbol id="hammer" viewBox="0 0 24 24"><path d="m15 12-8.5 8.5a2.1 2.1 0 0 1-3-3L12 9M17.6 15 22 10.6M20.9 11.7 12.3 3.1a5.4 5.4 0 0 0-3.8-1.6H6l.9.9a6.6 6.6 0 0 1 1.9 4.6v1.8l2 2h2.2l3.4 3.4"/></symbol>
+</svg>
+
+<div class="picker" role="region" aria-label="Theme controls">
+  <div><div style="color:#9ca0ab;margin-bottom:3px">Quick picks</div><div class="presets" id="presets"></div></div>
+  <label>Theme (primary color)<div class="swatches" id="themes"></div></label>
+  <label>Base color<select id="base"></select></label>
+  <label>Font<select id="font"></select></label>
+  <label>Radius<select id="radius"></select></label>
+  <label>Spacing<select id="density"><option value="0.85">Compact</option><option value="1" selected>Default</option><option value="1.15">Roomy</option></select></label>
+  <label>Mode<span class="tg" id="mode"><button data-v="light">Light</button><button data-v="dark">Dark</button></span></label>
+  <label>View<span class="tg" id="view"><button data-v="desk">Desktop</button><button data-v="phone">Phone</button></span></label>
+  <span class="grow"></span>
+  <button class="act" id="copyCss">Copy theme CSS</button>
+  <button class="act primary" id="copyPick">Copy my choice</button>
+</div>
+<div class="note" id="note"></div>
+
+<div class="stage" id="stage"><div class="app" id="app">
+  <aside class="sb" aria-label="Main menu">
+    <div class="brand"><span class="logo"><svg class="ico" style="width:18px;height:18px"><use href="#hammer"/></svg></span><div><b>BuildDiary</b><small>Demo Owner</small></div></div>
+    <button class="btn btn-p" style="width:100%;margin-bottom:6px" data-go="daily"><svg class="ico"><use href="#plus"/></svg>Add</button>
+    <button class="nv" data-go="home"><svg class="ico"><use href="#home"/></svg>Home</button>
+    <div class="grp">Site <span class="te">సైట్</span></div>
+    <button class="nv" data-go="daily"><svg class="ico"><use href="#cal"/></svg>Daily updates</button>
+    <button class="nv" data-go="workers"><svg class="ico"><use href="#users"/></svg>Workers</button>
+    <button class="nv"><svg class="ico"><use href="#alert"/></svg>Problems</button>
+    <button class="nv" data-go="purchases"><svg class="ico"><use href="#cart"/></svg>Purchases</button>
+    <button class="nv"><svg class="ico"><use href="#globe"/></svg>Site status</button>
+    <button class="nv"><svg class="ico"><use href="#layers"/></svg>Stages</button>
+    <div class="grp">Money <span class="te">డబ్బు</span></div>
+    <button class="nv" data-go="bills"><svg class="ico"><use href="#receipt"/></svg>Bills<span class="n">2</span></button>
+    <button class="nv"><svg class="ico"><use href="#wallet"/></svg>Money</button>
+    <button class="nv"><svg class="ico"><use href="#bank"/></svg>Home loan</button>
+    <div class="grp">Papers <span class="te">పత్రాలు</span></div>
+    <button class="nv"><svg class="ico"><use href="#file"/></svg>Docs</button>
+    <button class="nv"><svg class="ico"><use href="#bank"/></svg>Permissions</button>
+    <div class="me"><span class="ava">DO</span><div style="flex:1;min-width:0"><b style="font-weight:600;font-size:13px">Demo Owner</b><div class="muted" style="font-size:12px">owner</div></div></div>
+  </aside>
+
+  <section class="mn">
+    <header class="top">
+      <div class="crumb" id="crumb"></div>
+      <div class="search" role="search"><svg class="ico"><use href="#search"/></svg><span class="t">Search bills, workers…</span><span class="kbd">⌘K</span></div>
+      <button class="btn btn-o btn-sm hide-sm" aria-label="Language">తెలుగు</button>
+      <button class="btn btn-g btn-icon" aria-label="Switch light or dark" id="modeBtn"><svg class="ico"><use href="#sun"/></svg></button>
+    </header>
+    <div class="content" id="content"></div>
+  </section>
+
+  <nav class="tabbar" aria-label="Phone tabs">
+    <button data-go="home"><svg class="ico"><use href="#home"/></svg>Today</button>
+    <button data-go="workers"><svg class="ico"><use href="#users"/></svg>Attendance</button>
+    <button data-go="daily" aria-label="Add"><span class="fab"><svg class="ico"><use href="#plus"/></svg></span></button>
+    <button data-go="bills"><svg class="ico"><use href="#wallet"/></svg>Money</button>
+    <button data-go="purchases"><svg class="ico"><use href="#grid"/></svg>More</button>
+  </nav>
+</div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<template id="t-home">
+  <div class="ph"><div><h1>Home</h1><p>Sunday, 20 December · Our house build</p></div><div class="gap"><button class="btn btn-o hide-sm"><svg class="ico"><use href="#down"/></svg>Export</button><button class="btn btn-p" data-go="daily"><svg class="ico"><use href="#plus"/></svg>Today's update</button></div></div>
+  <div class="g4">
+    <div class="card hero" style="grid-column:span 2">
+      <div class="ch" style="margin:0"><div><h3>Excavation, CRS basement & plinth</h3><p class="d">Stage 3 of 12 · 2 done</p></div><span class="badge" style="background:color-mix(in oklch,var(--primary-foreground) 18%,transparent)">On track</span></div>
+      <div class="day">Day 31</div>
+      <div class="r" style="gap:10px"><div class="prog" style="flex:1"><i style="width:60%"></i></div><b>60%</b></div>
+    </div>
+    <div class="card kpi"><div class="r" style="justify-content:space-between"><span class="muted">To pay</span><span class="ic"><svg class="ico"><use href="#wallet"/></svg></span></div><div class="v">₹37,400</div><div class="s">2 bills · oldest 7 Dec</div></div>
+    <div class="card kpi"><div class="r" style="justify-content:space-between"><span class="muted">Workers today</span><span class="ic"><svg class="ico"><use href="#users"/></svg></span></div><div class="v">0 / 6</div><div class="s">No one marked in yet</div></div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="ch"><div><h3>Money out by week</h3><p class="d">Sample figures for the mockup</p></div><div class="tabs hide-sm" role="tablist"><button aria-selected="true">8 weeks</button><button>By stage</button></div></div>
+      <div class="bars" id="bars"></div>
+      <div class="legend"><span><i style="background:var(--chart-1)"></i>Material</span><span><i style="background:var(--chart-2)"></i>Labour</span><span><i style="background:var(--chart-3)"></i>Fees</span></div>
+    </div>
+    <div class="card list">
+      <div class="ch"><div><h3>Needs you</h3><p class="d">Bills to pay and papers to start</p></div><button class="btn btn-g btn-sm">View all</button></div>
+      <div class="it"><span class="ic2"><svg class="ico"><use href="#receipt"/></svg></span><div class="m"><b>Laxmi Steels</b><small>Bill LS-221 · 7 Dec</small></div><b class="num" style="color:var(--destructive)">₹37,000</b></div>
+      <div class="it"><span class="ic2"><svg class="ico"><use href="#receipt"/></svg></span><div class="m"><b>Sri Venkateswara Electricals</b><small>Bill 77 · 7 Dec</small></div><b class="num" style="color:var(--destructive)">₹400</b></div>
+      <div class="it"><span class="ic2"><svg class="ico"><use href="#bank"/></svg></span><div class="m"><b>Building permission (TS-bPASS)</b><small>GWMC</small></div><span class="badge b-w">Not started</span></div>
+      <div class="it"><span class="ic2"><svg class="ico"><use href="#bank"/></svg></span><div class="m"><b>Structural drawing sign-off</b><small>Licensed engineer</small></div><span class="badge b-w">Not started</span></div>
+      <div class="it"><span class="ic2"><svg class="ico"><use href="#bank"/></svg></span><div class="m"><b>Soil test report</b><small>Testing lab</small></div><span class="badge b-w">Not started</span></div>
+    </div>
+  </div>
+  <div class="g2e" style="margin-top:16px">
+    <div class="card"><div class="ch"><div><h3>Stages</h3><p class="d">12 stages from site clearing to handover</p></div><span class="badge b-s">3 of 12</span></div>
+      <div class="stagebar"><i class="d"></i><i class="d"></i><i class="n"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="legend"><span><i style="background:var(--chart-2)"></i>Done</span><span><i style="background:var(--primary)"></i>Now</span><span><i style="background:var(--muted)"></i>Next</span></div></div>
+    <div class="card"><div class="ch"><div><h3>Today at site</h3><p class="d">Weather and the last update</p></div><span class="badge b-o"><svg class="ico" style="width:13px;height:13px"><use href="#cloud"/></svg>21°, cloudy</span></div>
+      <p class="muted" style="margin:0 0 12px">No update yet today. Rain chance is 8%, fine for concrete work.</p>
+      <button class="btn btn-s" data-go="daily"><svg class="ico"><use href="#mic"/></svg>Add today's update</button></div>
+  </div>
+</template>
+
+<template id="t-bills">
+  <div class="ph"><div><h1>Bills</h1><p>Every bill from shops and workers, with what is still to pay</p></div><div class="gap"><button class="btn btn-o hide-sm"><svg class="ico"><use href="#down"/></svg>Excel</button><button class="btn btn-p"><svg class="ico"><use href="#camera"/></svg>Photo a bill</button></div></div>
+  <div class="g4" style="margin-bottom:16px">
+    <div class="card kpi"><span class="muted">Bills total</span><div class="v">₹1,32,600</div><div class="s">3 bills this month</div></div>
+    <div class="card kpi"><span class="muted">Paid</span><div class="v" style="color:var(--success)">₹95,200</div><div class="s">72% of bills</div></div>
+    <div class="card kpi"><span class="muted">To pay</span><div class="v" style="color:var(--destructive)">₹37,400</div><div class="s">2 shops</div></div>
+    <div class="card kpi"><span class="muted">Waiting for review</span><div class="v">1</div><div class="s">AI reading is off</div></div>
+  </div>
+  <div class="card" style="padding:0">
+    <div class="r" style="padding:14px 16px;border-bottom:1px solid var(--border);flex-wrap:wrap">
+      <input class="input" style="max-width:260px" placeholder="Search shop or bill no.">
+      <div class="tabs" role="tablist"><button aria-selected="true">All</button><button>To pay</button><button>Paid</button></div>
+      <button class="btn btn-o btn-sm hide-sm" style="margin-left:auto"><svg class="ico"><use href="#filter"/></svg>Stage</button>
+    </div>
+    <div style="overflow:auto"><table>
+      <thead><tr><th>Shop</th><th class="hide-sm">Bill no.</th><th class="hide-sm">Date</th><th>Status</th><th class="num">Amount</th><th class="num hide-sm">To pay</th><th></th></tr></thead>
+      <tbody>
+        <tr><td><div class="r"><span class="ava">LS</span><div><b style="font-weight:500">Laxmi Steels</b><div class="muted mob-only" style="font-size:12px">LS-221 · 7 Dec</div></div></div></td><td class="hide-sm muted">LS-221</td><td class="hide-sm muted">7 Dec</td><td><span class="badge b-d">Part paid</span></td><td class="num">₹1,17,000</td><td class="num hide-sm" style="color:var(--destructive);font-weight:600">₹37,000</td><td><button class="btn btn-g btn-icon btn-sm" aria-label="More"><svg class="ico"><use href="#more"/></svg></button></td></tr>
+        <tr><td><div class="r"><span class="ava">SV</span><div><b style="font-weight:500">Sri Venkateswara Electricals</b><div class="muted mob-only" style="font-size:12px">77 · 7 Dec</div></div></div></td><td class="hide-sm muted">77</td><td class="hide-sm muted">7 Dec</td><td><span class="badge b-d">Part paid</span></td><td class="num">₹8,400</td><td class="num hide-sm" style="color:var(--destructive);font-weight:600">₹400</td><td><button class="btn btn-g btn-icon btn-sm" aria-label="More"><svg class="ico"><use href="#more"/></svg></button></td></tr>
+        <tr><td><div class="r"><span class="ava">RM</span><div><b style="font-weight:500">Ramesh (mestri)</b><div class="muted mob-only" style="font-size:12px">Wages · 19 Dec</div></div></div></td><td class="hide-sm muted">Wages</td><td class="hide-sm muted">19 Dec</td><td><span class="badge b-ok">Paid</span></td><td class="num">₹7,200</td><td class="num hide-sm muted">₹0</td><td><button class="btn btn-g btn-icon btn-sm" aria-label="More"><svg class="ico"><use href="#more"/></svg></button></td></tr>
+        <tr><td><div class="r"><span class="ava">?</span><div><b style="font-weight:500">Bill photo</b><div class="muted mob-only" style="font-size:12px">Uploaded 18 Dec</div></div></div></td><td class="hide-sm muted">—</td><td class="hide-sm muted">18 Dec</td><td><span class="badge b-w">Check details</span></td><td class="num muted">—</td><td class="num hide-sm muted">—</td><td><button class="btn btn-o btn-sm">Review</button></td></tr>
+      </tbody></table></div>
+  </div>
+</template>
+
+<template id="t-workers">
+  <div class="ph"><div><h1>Workers</h1><p>Attendance for Sunday, 20 December <span class="te">· హాజరు</span></p></div><div class="gap"><button class="btn btn-o hide-sm"><svg class="ico"><use href="#plus"/></svg>Add worker</button><button class="btn btn-p" id="allIn"><svg class="ico"><use href="#check"/></svg>Everyone in</button></div></div>
+  <div class="card r" style="margin-bottom:16px;padding:12px 16px"><span class="ic2" style="background:color-mix(in oklch,var(--success) 15%,transparent);color:var(--success)"><svg class="ico"><use href="#pin"/></svg></span><div style="flex:1"><b style="font-weight:600">You are at the site</b><div class="muted" style="font-size:13px">Marking attendance is on</div></div><span class="badge b-s" id="count">0 of 6 in</span></div>
+  <div class="card" style="padding:0" id="wlist"></div>
+  <div class="card r" style="margin-top:16px;justify-content:space-between"><div><div class="muted">Today's wages</div><div style="font-size:22px;font-weight:700" id="wages">₹0</div></div><button class="btn btn-p">Save attendance</button></div>
+</template>
+
+<template id="t-daily">
+  <div class="ph"><div><h1>Daily update</h1><p>Day 31 · Speak or type, in Telugu or English</p></div></div>
+  <div class="g2e">
+    <div class="card">
+      <div class="r" style="margin-bottom:16px"><button class="btn btn-p" style="height:48px;padding:0 20px"><svg class="ico" style="width:20px;height:20px"><use href="#mic"/></svg>Hold to speak</button><span class="muted" style="font-size:13px">The app writes down what you say</span></div>
+      <label class="lbl" for="f1">What was done today</label>
+      <textarea class="input" id="f1">Plinth beam shuttering done on south and east sides.</textarea>
+      <div style="height:14px"></div>
+      <label class="lbl" for="f2">Problems or work not done</label>
+      <textarea class="input" id="f2" placeholder="For example: steel came in the wrong size"></textarea>
+      <div style="height:14px"></div>
+      <label class="lbl" for="f3">Stage progress</label>
+      <div class="r"><input class="input" id="f3" value="60" style="max-width:90px"><span class="muted">% of Excavation, CRS basement & plinth</span></div>
+      <div class="sep"></div>
+      <div class="r" style="justify-content:space-between"><div><b style="font-weight:500">Tell the owner now</b><div class="hint" style="margin:0">Sends a push and Telegram message</div></div><button class="sw" role="switch" aria-checked="true" aria-label="Tell the owner now"></button></div>
+    </div>
+    <div class="card">
+      <h3>Photos and video</h3><p class="d" style="margin-bottom:14px">The owner sees these first</p>
+      <div class="photos"><div><svg class="ico"><use href="#camera"/></svg></div><div><svg class="ico"><use href="#camera"/></svg></div><div class="add"><svg class="ico"><use href="#plus"/></svg></div></div>
+      <div class="sep"></div>
+      <label class="lbl">Plan for tomorrow</label>
+      <div class="gap"><span class="badge b-p" style="padding:4px 10px">Pump out footing pits</span><span class="badge b-o" style="padding:4px 10px">Swap stirrups</span><span class="badge b-o" style="padding:4px 10px">+ Add</span></div>
+      <div class="sep"></div>
+      <div class="gap" style="justify-content:flex-end"><button class="btn btn-o">Save draft</button><button class="btn btn-p">Send update</button></div>
+    </div>
+  </div>
+</template>
+
+<template id="t-purchases">
+  <div class="ph"><div><h1>Purchases</h1><p>Material asked for, ordered and delivered</p></div><button class="btn btn-p"><svg class="ico"><use href="#plus"/></svg>Request material</button></div>
+  <div class="g4" style="margin-bottom:16px"><div class="card kpi"><span class="muted">On order</span><div class="v">0</div></div><div class="card kpi"><span class="muted">Delivered this month</span><div class="v">4</div></div><div class="card kpi"><span class="muted">Waiting for a bill</span><div class="v">1</div></div><div class="card kpi"><span class="muted">Spent on material</span><div class="v">₹1,25,400</div></div></div>
+  <div class="empty"><span class="ic2"><svg class="ico" style="width:22px;height:22px"><use href="#truck"/></svg></span><h3>Nothing on order</h3><p>Ask for cement, steel or sand here. The owner approves it, and the site marks it received when it arrives.</p><button class="btn btn-p">Request material</button></div>
+</template>
+
+<script>
+// ---- palettes: Tailwind v4 values (oklch L C H) used by shadcn themes ----
+const THEMES = {
+  neutral:[null], amber:[.769,.188,70.08,.828,.189,84.43,true], blue:[.546,.245,262.88,.623,.214,259.82], cyan:[.609,.126,221.72,.715,.143,215.22],
+  emerald:[.596,.145,163.23,.696,.17,162.48], fuchsia:[.591,.293,322.9,.667,.295,322.15], green:[.627,.194,149.21,.723,.219,149.58],
+  indigo:[.511,.262,276.97,.585,.233,277.12], lime:[.768,.233,130.85,.841,.238,128.85,true], orange:[.646,.222,41.12,.705,.213,47.6],
+  pink:[.592,.249,.58,.656,.241,354.31], purple:[.558,.288,302.32,.627,.265,303.9], red:[.577,.245,27.33,.637,.237,25.33],
+  rose:[.586,.253,17.59,.645,.246,16.44], sky:[.588,.158,241.97,.685,.169,237.32], teal:[.6,.118,184.7,.704,.14,182.5],
+  violet:[.541,.281,293.01,.606,.25,292.72], yellow:[.795,.184,86.05,.852,.199,91.94,true],
+};
+const BASES = { neutral:[0,0], stone:[.006,56], zinc:[.006,286], mauve:[.012,320], olive:[.012,115], mist:[.01,215], taupe:[.012,40] };
+const FONTS = ["Noto Sans","Inter","Geist","Figtree","DM Sans","Outfit","Manrope","IBM Plex Sans","Public Sans","Nunito Sans"];
+const RADII = {"None":"0rem","Small":".3rem","Medium":".5rem","Default":".625rem","Large":".75rem","Extra large":"1rem"};
+const PRESETS = {
+  "Site amber":{theme:"amber",base:"stone",font:"Noto Sans",radius:"Default",mode:"light",why:"Safety-yellow primary on warm stone greys. Closest to the current web look and to site signage."},
+  "Blueprint":{theme:"blue",base:"zinc",font:"Noto Sans",radius:"Medium",mode:"light",why:"The current navy direction, cleaned up: cool greys, crisp blue actions."},
+  "Ledger green":{theme:"emerald",base:"mist",font:"IBM Plex Sans",radius:"Medium",mode:"light",why:"Calm and money-focused. Green reads as paid and done."},
+  "Plain":{theme:"neutral",base:"neutral",font:"Inter",radius:"Default",mode:"light",why:"Stock shadcn. Black and white, lets photos and numbers carry the page."},
+  "Night site":{theme:"amber",base:"zinc",font:"Noto Sans",radius:"Large",mode:"dark",why:"Dark with yellow, like the current web Home. Easy on the eyes at night."},
+};
+
+const $ = (s, r=document) => r.querySelector(s);
+const ok = (l,c,h) => `oklch(${+l.toFixed(3)} ${+c.toFixed(3)} ${+h.toFixed(2)})`;
+let S = Object.assign({theme:"amber",base:"stone",font:"Noto Sans",radius:"Default",density:"1",mode:"light",view:"desk",screen:"home"},
+  JSON.parse(localStorage.getItem("bd-theme")||"{}"), Object.fromEntries(new URLSearchParams(location.hash.slice(1))));
+
+function tokens(st){
+  const [bc,bh] = BASES[st.base], dark = st.mode==="dark";
+  const g = (l, k=1) => ok(l, bc*k, bh);           // base grey at a lightness
+  const t = THEMES[st.theme];
+  const T = {};
+  Object.assign(T, dark ? {
+    background:g(.145), foreground:g(.985,.4), card:g(.205), "card-foreground":g(.985,.4), popover:g(.205), "popover-foreground":g(.985,.4),
+    secondary:g(.269), "secondary-foreground":g(.985,.4), muted:g(.269), "muted-foreground":g(.708), accent:g(.269), "accent-foreground":g(.985,.4),
+    border:"oklch(1 0 0 / 10%)", input:"oklch(1 0 0 / 15%)", ring:g(.556), destructive:"oklch(0.704 0.191 22.216)",
+    sidebar:g(.205), "sidebar-foreground":g(.985,.4), "sidebar-accent":g(.269), "sidebar-accent-foreground":g(.985,.4), "sidebar-border":"oklch(1 0 0 / 10%)",
+  } : {
+    background:"oklch(1 0 0)", foreground:g(.145), card:"oklch(1 0 0)", "card-foreground":g(.145), popover:"oklch(1 0 0)", "popover-foreground":g(.145),
+    secondary:g(.97), "secondary-foreground":g(.205), muted:g(.97), "muted-foreground":g(.556), accent:g(.97), "accent-foreground":g(.205),
+    border:g(.922), input:g(.922), ring:g(.708), destructive:"oklch(0.577 0.245 27.325)",
+    sidebar:g(.985), "sidebar-foreground":g(.145), "sidebar-accent":g(.97), "sidebar-accent-foreground":g(.205), "sidebar-border":g(.922),
+  });
+  if (!t[0]) { // neutral theme = base greys
+    T.primary = dark ? g(.922) : g(.205); T["primary-foreground"] = dark ? g(.205) : g(.985,.4);
+    [.87,.556,.439,.371,.269].forEach((l,i)=>T[`chart-${i+1}`]=g(dark?1.13-l*.7:l, 2));
+  } else {
+    const [l1,c1,h1,l2,c2,h2,lightInk] = t;
+    T.primary = dark ? ok(l2,c2,h2) : ok(l1,c1,h1);
+    T["primary-foreground"] = lightInk ? ok(.28,.07,h1) : (dark ? ok(.21,.03,h2) : "oklch(0.985 0 0)");
+    if (dark && !lightInk) T["primary-foreground"] = "oklch(0.985 0 0)";
+    [.83,.7,.6,.5,.42].forEach((l,i)=>T[`chart-${i+1}`]=ok(l, Math.min(c1, .26)*(i?1:.75), h1 + (i-2)*4));
+  }
+  T.ring = t[0] ? T.primary : T.ring;
+  T["sidebar-primary"] = T.primary; T["sidebar-primary-foreground"] = T["primary-foreground"]; T["sidebar-ring"] = T.ring;
+  // app-specific status colors (not part of shadcn, kept stable across themes)
+  T.success = dark ? "oklch(0.72 0.17 150)" : "oklch(0.56 0.15 150)";
+  T.warning = "oklch(0.77 0.17 70)"; T["warning-strong"] = dark ? "oklch(0.82 0.15 75)" : "oklch(0.52 0.13 60)";
+  return T;
+}
+
+function apply(){
+  const T = tokens(S), r = document.documentElement.style;
+  for (const k in T) r.setProperty("--"+k, T[k]);
+  r.setProperty("--radius", RADII[S.radius]); r.setProperty("--font", `"${S.font}"`); r.setProperty("--pad", S.density);
+  $("#stage").classList.toggle("phone", S.view==="phone");
+  document.querySelectorAll("#themes button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.v===S.theme));
+  document.querySelectorAll("#mode button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.v===S.mode));
+  document.querySelectorAll("#view button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.v===S.view));
+  $("#base").value=S.base; $("#font").value=S.font; $("#radius").value=S.radius; $("#density").value=S.density;
+  const p = Object.entries(PRESETS).find(([,v])=>["theme","base","font","radius","mode"].every(k=>v[k]===S[k]));
+  document.querySelectorAll("#presets button").forEach(b=>b.setAttribute("aria-pressed", !!p && b.textContent===p[0]));
+  $("#note").innerHTML = (p?`<b>${p[0]}:</b> ${p[1].why} `:"") + `In shadcn create, pick <b>Theme ${cap(S.theme)}</b>, <b>Base Color ${cap(S.base)}</b>, <b>Font ${S.font}</b>, <b>Radius ${S.radius}</b>. Style (Vega, Nova, Maia…) changes component shapes; judge that one in shadcn create itself.`;
+  localStorage.setItem("bd-theme", JSON.stringify(S));
+  history.replaceState(null,"","#"+new URLSearchParams({theme:S.theme,base:S.base,font:S.font,radius:S.radius,density:S.density,mode:S.mode,view:S.view,screen:S.screen}));
+}
+const cap = s => s[0].toUpperCase()+s.slice(1);
+
+const NAMES = {home:"Home",bills:"Bills",workers:"Workers",daily:"Daily update",purchases:"Purchases"};
+const WORKERS = [["Lakshmi","Helper",650],["Ramesh","Mestri",1200],["Srinu","Mason",950],["Venkatesh","Mason",950],["Raju","Helper",650],["Narsimha","Watchman",0]];
+let att = {};
+function show(screen){
+  S.screen = NAMES[screen] ? screen : "home";
+  $("#content").replaceChildren($("#t-"+S.screen).content.cloneNode(true));
+  $("#crumb").innerHTML = `BuildDiary / <b>${NAMES[S.screen]}</b>`;
+  document.querySelectorAll(".nv[data-go], .tabbar [data-go]").forEach(b => b.dataset.go===S.screen ? b.setAttribute("aria-current","page") : b.removeAttribute("aria-current"));
+  if (S.screen==="home") $("#bars").innerHTML = [[42,30,6],[60,28,0],[18,32,10],[75,30,0],[30,34,0],[95,36,4],[52,30,0],[64,38,8]].map((w,i)=>
+    `<div><div style="display:flex;flex-direction:column;justify-content:end;width:100%;height:100%;gap:2px">${w.map((v,j)=>v?`<span style="height:${v}%;background:var(--chart-${j+1})"></span>`:"").reverse().join("")}</div><small>W${i+1}</small></div>`).join("");
+  if (S.screen==="workers") renderWorkers();
+  apply();
+}
+function renderWorkers(){
+  $("#wlist").innerHTML = WORKERS.map(([n,r,w])=>`<div class="worker"><span class="ava">${n[0]}</span><div style="flex:1;min-width:0"><b style="font-weight:500">${n}</b><div class="muted" style="font-size:13px">${r}${w?` · ₹${w.toLocaleString("en-IN")}/day`:""}</div></div>
+    <div class="seg" role="group" aria-label="${n}"><button class="in" aria-pressed="${att[n]==="in"}" data-w="${n}" data-v="in">In</button><button class="out" aria-pressed="${att[n]==="out"}" data-w="${n}" data-v="out">Absent</button></div></div>`).join("");
+  const ins = WORKERS.filter(([n])=>att[n]==="in");
+  $("#count").textContent = `${ins.length} of ${WORKERS.length} in`;
+  $("#wages").textContent = "₹" + ins.reduce((s,[, ,w])=>s+w,0).toLocaleString("en-IN");
+}
+
+// ---- controls ----
+$("#themes").innerHTML = Object.keys(THEMES).map(k=>{const t=THEMES[k];return `<button data-v="${k}" title="${cap(k)}" aria-label="${cap(k)}" style="background:${t[0]?ok(t[0],t[1],t[2]):"#171717"}"></button>`}).join("");
+$("#base").innerHTML = Object.keys(BASES).map(k=>`<option value="${k}">${cap(k)}</option>`).join("");
+$("#font").innerHTML = FONTS.map(f=>`<option>${f}</option>`).join("");
+$("#radius").innerHTML = Object.keys(RADII).map(k=>`<option>${k}</option>`).join("");
+$("#presets").innerHTML = Object.keys(PRESETS).map(k=>`<button>${k}</button>`).join("");
+$("#presets").onclick = e => { const p = PRESETS[e.target.textContent]; if (p && e.target.tagName==="BUTTON") { Object.assign(S, p); delete S.why; apply(); } };
+$("#themes").onclick = e => { if (e.target.dataset.v) { S.theme = e.target.dataset.v; apply(); } };
+["base","font","radius","density"].forEach(id => $("#"+id).onchange = e => { S[id] = e.target.value; apply(); });
+$("#mode").onclick = e => { if (e.target.dataset.v) { S.mode = e.target.dataset.v; apply(); } };
+$("#view").onclick = e => { if (e.target.dataset.v) { S.view = e.target.dataset.v; apply(); } };
+$("#modeBtn").onclick = () => { S.mode = S.mode==="dark"?"light":"dark"; apply(); };
+document.addEventListener("click", e => {
+  const go = e.target.closest("[data-go]"); if (go) show(go.dataset.go);
+  const w = e.target.closest("[data-w]"); if (w) { att[w.dataset.w] = att[w.dataset.w]===w.dataset.v ? undefined : w.dataset.v; renderWorkers(); }
+  if (e.target.closest("#allIn")) { WORKERS.forEach(([n])=>att[n]="in"); renderWorkers(); }
+  const sw = e.target.closest(".sw"); if (sw) sw.setAttribute("aria-checked", sw.getAttribute("aria-checked")!=="true");
+  const tab = e.target.closest(".tabs button"); if (tab) tab.parentNode.querySelectorAll("button").forEach(b=>b.setAttribute("aria-selected", b===tab));
+});
+function css(){
+  const L = tokens({...S,mode:"light"}), D = tokens({...S,mode:"dark"}), keys = Object.keys(L);
+  const block = (sel,T,extra="") => `${sel} {\n${extra}${keys.map(k=>`  --${k}: ${T[k]};`).join("\n")}\n}`;
+  return `/* BuildDiary theme: ${cap(S.theme)} on ${cap(S.base)}, ${S.font}, radius ${S.radius} */\n` + block(":root",L,`  --radius: ${RADII[S.radius]};\n`) + "\n\n" + block(".dark",D);
+}
+async function copy(text,msg){ try { await navigator.clipboard.writeText(text); } catch { const t=document.createElement("textarea"); t.value=text; document.body.append(t); t.select(); document.execCommand("copy"); t.remove(); } const x=$("#toast"); x.textContent=msg; x.classList.add("on"); setTimeout(()=>x.classList.remove("on"),1600); }
+$("#copyCss").onclick = () => copy(css(), "Theme CSS copied");
+$("#copyPick").onclick = () => copy(`BuildDiary theme choice: Theme ${cap(S.theme)}, Base ${cap(S.base)}, Font ${S.font}, Radius ${S.radius}, Spacing ${$("#density").selectedOptions[0].text}, Mode ${S.mode}.\nLink: ${location.href}`, "Choice copied, paste it in chat");
+show(S.screen);
+</script>
+</body></html>

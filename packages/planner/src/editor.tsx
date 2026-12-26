@@ -27,9 +27,10 @@ function useName() {
 // Pascal saves on every edit; the server keeps a version per save, so edits are batched.
 const SAVE_EVERY_MS = 20_000;
 
-export function PlannerEditor({ initial, version, signedIn, actions }: { initial: Scene; version: number; signedIn: string | null; actions: PlannerActions }) {
+/** `draft`: only a look at a drawing sent in the chat. Nothing is saved from here; the value is the way back. */
+export function PlannerEditor({ initial, version, signedIn, actions, draft }: { initial: Scene; version: number; signedIn: string | null; actions: PlannerActions; draft?: string }) {
   const [ready, setReady] = useState(false);
-  const [status, setStatus] = useState(`Version ${version}`);
+  const [status, setStatus] = useState(draft ? "Draft, changes here are not saved" : `Version ${version}`);
   const [name] = useName();
   const pending = useRef<Scene | null>(null);
   const base = useRef(version); // the version on screen; the server refuses saves made on an older one
@@ -81,7 +82,7 @@ export function PlannerEditor({ initial, version, signedIn, actions }: { initial
     setStatus("Making the 3D model…");
     try {
       await exportModel("glb", { download: true });
-      setStatus(`Version ${base.current} · 3D model downloaded`);
+      setStatus(`${draft ? "Draft" : `Version ${base.current}`} · 3D model downloaded`);
     } catch (e) {
       setStatus(`3D model failed: ${e instanceof Error ? e.message : String(e)}`);
     }
@@ -94,12 +95,13 @@ export function PlannerEditor({ initial, version, signedIn, actions }: { initial
         layoutVersion="v2"
         projectId="site-diary-house"
         onLoad={async () => initial as SceneGraph}
-        onSave={async (scene) => { if (!touched.current) return; pending.current = scene as Scene; setStatus("Unsaved changes…"); }}
-        sidebarTabs={tabs}
-        columnTabId="planner-ai"
+        onSave={async (scene) => { if (draft || !touched.current) return; pending.current = scene as Scene; setStatus("Unsaved changes…"); }}
+        sidebarTabs={draft ? [] : tabs}
+        columnTabId={draft ? undefined : "planner-ai"}
         pluginsMenuSection="Project"
         navbarSlot={<span className="pl-bar">
-          <span className="pl-status">Our house · {status}</span>
+          {draft && <a className="pl-btn" href={draft}>Back to chat</a>}
+          <span className="pl-status">{draft ? "" : "Our house · "}{status}</span>
           <button className="pl-btn pl-glb" onClick={downloadModel} title="The whole house as one .glb file, for Twinmotion, Unreal or Blender. Every part is named by its id.">
             <Download size={14} /> 3D model
           </button>

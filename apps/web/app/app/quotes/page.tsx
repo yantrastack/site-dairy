@@ -51,7 +51,7 @@ export default async function Quotes({ searchParams }: { searchParams: Promise<{
         <div className="sec-h" style={{ marginTop: 8 }}><h2>Compare line by line</h2></div>
         <nav className="seg" aria-label="Filter" style={{ gridTemplateColumns: "repeat(3,1fr)" }}>
           {[["all", "All"], ["diff", "Different"], ["gaps", "Missing"]].map(([v, l]) => <Link key={v} href={`/app/quotes?view=${v}`} aria-current={view === v ? "page" : undefined}
-            style={{ height: 42, borderRadius: 10, display: "grid", placeItems: "center", fontWeight: 600, fontSize: 14.5, background: view === v ? "var(--blue-2)" : undefined, color: view === v ? "#fff" : "var(--muted)" }}>{l}</Link>)}
+            style={{ height: 42, borderRadius: 10, display: "grid", placeItems: "center", fontWeight: 600, fontSize: 14.5, background: view === v ? "var(--blue-2)" : undefined, color: view === v ? "var(--on-blue-2)" : "var(--muted)" }}>{l}</Link>)}
         </nav>
         <div className="tbl-wrap"><table className="tbl" style={{ minWidth: 300 + qs.length * 220 }}>
           <thead><tr><th>Item</th>{qs.map((q) => <th key={q.id}>{q.label}</th>)}</tr></thead>

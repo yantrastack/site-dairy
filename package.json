@@ -1,11 +1,12 @@
 {
-  "name": "build-diary",
+  "name": "site-diary",
   "private": true,
   "packageManager": "pnpm@12.14.0",
   "scripts": {
     "dev": "turbo dev",
     "build": "turbo build",
     "test": "turbo test",
+    "test:e2e": "pnpm --filter @site/web test:e2e",
     "typecheck": "turbo typecheck",
     "db:generate": "pnpm --filter @site/db generate",
     "db:migrate": "pnpm --filter @site/db migrate",

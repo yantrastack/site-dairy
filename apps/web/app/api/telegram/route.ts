@@ -4,29 +4,60 @@ import { db, users, eq, like } from "@site/db";
 import { transcribe } from "@site/ai";
 import { getSetting, getAI } from "@/lib/settings";
 import { send, download, tg } from "@/lib/telegram";
-import { ask } from "@/lib/agent";
+import { ask, type Turn } from "@/lib/agent";
+import { dropDraft, saveDraft } from "@/lib/drafts";
+import type { DraftView } from "@/lib/draft-types";
+import { SaveError } from "@/lib/save";
+import { logRun } from "@/lib/audit";
 import { daySummary, duesText } from "@/lib/summary";
-import { saveUpload, readDocument } from "@/lib/upload";
-import { can } from "@site/shared";
+import { saveUpload, UploadError } from "@/lib/upload";
+import { can, mimeOf, UPLOAD_MIME } from "@site/shared";
 
 type Msg = { chat: { id: number }; text?: string; caption?: string; photo?: { file_id: string; file_size?: number }[]; voice?: { file_id: string; mime_type?: string };
   document?: { file_id: string; file_name?: string; mime_type?: string } };
 
-const HELP = `BuildDiary bot
+const HELP = `Site Diary bot
 /today: today's status
 /dues: what we owe dealers
-Send a photo: saved to site photos. Write "bill" in the caption to read it as a bill.
-Send a voice note or any question (Telugu or English): the AI helper answers from our records.`;
+Send a bill, paper, drawing or photo: the AI reads it, asks what is missing, and shows a card to save.
+Send a voice note or type anything (Telugu or English): "mastri ki 25000 advance icham", "cement entha undi?"`;
+
+export const maxDuration = 300;
 
 const same = (a: string, b: string) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
 export async function POST(req: Request) {
   const secret = await getSetting("telegram_secret");
   if (!secret || !same(req.headers.get("x-telegram-bot-api-secret-token") ?? "", secret)) return new Response("no", { status: 401 });
-  const update = (await req.json()) as { message?: Msg };
-  const m = update.message;
+  const update = (await req.json()) as { message?: Msg; callback_query?: Tap };
+  const m = update.message, q = update.callback_query;
+  if (q) after(() => tapped(q).catch((e) => console.error(e)));
   if (m) after(() => handle(m).catch((e) => send(m.chat.id, `Something went wrong: ${e instanceof Error ? e.message : e}`).catch(() => {})));
   return Response.json({ ok: true }); // answer Telegram at once; the work runs after
+}
+
+type Tap = { id: string; from: { id: number }; data?: string; message?: { message_id: number; chat: { id: number } } };
+
+const cardText = (d: DraftView, how = "") => [`${d.status === "saved" ? "✅ Saved: " : d.status === "dropped" ? "✖️ Not saved: " : "🧾 "}${d.title}${how}`, ...d.rows.map(([k, v]) => `${k}: ${v}`), ...d.items.map((i) => `• ${i.name} ${[i.qty, i.rate && `× ${i.rate}`, i.amount && `= ${i.amount}`].filter(Boolean).join(" ")}`),
+  ...(d.status === "open" ? [...d.warnings.map((w) => `⚠️ ${w}`), ...d.missing.map((w) => `❓ ${w}`)] : [])].join("\n").slice(0, 3900);
+const buttons = (d: DraftView) => d.status !== "open" ? undefined : { inline_keyboard: [[...(d.missing.length ? [] : [{ text: d.saveLabel, callback_data: `save:${d.id}` }]), { text: "Don't save", callback_data: `drop:${d.id}` }]] };
+
+async function reply(chatId: string, t: Turn) {
+  await send(chatId, t.reply.text);
+  for (const d of t.reply.drafts) await tg("sendMessage", { chat_id: chatId, text: cardText(d), reply_markup: buttons(d) });
+}
+
+/** Save / Don't save under a card. */
+async function tapped(q: Tap) {
+  const user = await db.select().from(users).where(eq(users.telegramChatId, String(q.from.id))).get();
+  const [, action, id] = q.data?.match(/^(save|drop):(\d+)$/) ?? [];
+  const note = (text: string) => tg("answerCallbackQuery", { callback_query_id: q.id, text: text.slice(0, 190), show_alert: true });
+  if (!user?.active || !action || !q.message) return note("This button does not work any more.");
+  try {
+    const d = action === "save" ? await saveDraft(user, Number(id)) : await dropDraft(user, Number(id));
+    await tg("editMessageText", { chat_id: q.message.chat.id, message_id: q.message.message_id, text: cardText(d) });
+    await tg("answerCallbackQuery", { callback_query_id: q.id });
+  } catch (e) { await note(e instanceof SaveError ? e.message : "Something went wrong. Try again."); }
 }
 
 async function handle(m: Msg) {
@@ -47,20 +78,22 @@ async function handle(m: Msg) {
   if (text === "/dues") return send(chatId, await duesText(user));
   if (text === "/help" || text === "/start") return send(chatId, HELP);
 
-  const photo = m.photo?.at(-1);
-  const pdf = m.document?.mime_type === "application/pdf" || m.document?.mime_type?.startsWith("image/") ? m.document : null;
-  if (photo || pdf) {
+  const photo = m.photo?.at(-1), attached = photo ?? m.document;
+  if (attached) {
     if (!can(user, "docs.upload")) return send(chatId, "You can't upload files. Ask the owner.");
-    const isBill = /bill|బిల్లు|receipt|invoice/i.test(m.caption ?? "") && can(user, "docs.upload");
-    const { bytes } = await download((photo ?? pdf)!.file_id);
-    const mime = photo ? "image/jpeg" : pdf!.mime_type!;
-    const file = new File([bytes], photo ? `telegram-${Date.now()}.jpg` : pdf!.file_name ?? "document.pdf", { type: mime });
-    const doc = await saveUpload(user, file, isBill ? "bills" : "photos", { title: m.caption?.slice(0, 120) || undefined });
-    if (!isBill) return send(chatId, doc.status === "review" ? "📷 Saved. The family will check it." : "📷 Saved to site photos.");
-    const read = await readDocument(doc);
-    if (read.extractError) return send(chatId, `🧾 Bill saved for review. AI could not read it: ${read.extractError}`);
-    const d = JSON.parse(read.extracted ?? "{}") as { dealer?: string; bill_no?: string; total?: number };
-    return send(chatId, `🧾 Bill read: ${d.dealer ?? "?"}, no. ${d.bill_no ?? "?"}${can(user, "money") && d.total ? `, ₹${d.total.toLocaleString("en-IN")}` : ""}.\nOpen the app Inbox to check and save it.`);
+    const name = photo ? `telegram-${Date.now()}.jpg` : m.document!.file_name ?? "document.pdf";
+    const mime = photo ? "image/jpeg" : mimeOf(name, m.document!.mime_type ?? "");
+    if (!UPLOAD_MIME.includes(mime)) return send(chatId, /\.dwg$/i.test(name) ? "I can't open DWG. Ask the architect to save it as DXF or PDF, and send that." : "I can read photos, PDFs, Excel sheets and DXF or IFC drawings.");
+    const file = new File([(await download(attached.file_id)).bytes], name, { type: mime });
+    try {
+      if (!can(user, "agent")) { // no AI for this role: keep the photo as before
+        const doc = await saveUpload(user, file, "photos", { title: m.caption?.slice(0, 120) || undefined });
+        return send(chatId, doc.status === "review" ? "📷 Saved. The family will check it." : "📷 Saved to site photos.");
+      }
+      const doc = await saveUpload(user, file, "chat", { title: m.caption?.slice(0, 120) || undefined });
+      await tg("sendChatAction", { chat_id: chatId, action: "typing" }).catch(() => {});
+      return reply(chatId, await ask(user, m.caption ?? "", "telegram", [doc.id]));
+    } catch (e) { if (e instanceof UploadError) return send(chatId, e.message); throw e; }
   }
 
   let question = text;
@@ -68,6 +101,7 @@ async function handle(m: Msg) {
     const ai = await getAI();
     const { bytes } = await download(m.voice.file_id);
     const r = await transcribe({ apiKey: ai.apiKey, model: ai.speech, base64: Buffer.from(bytes).toString("base64"), format: "ogg" });
+    await logRun(user.id, "voice", { input: ai.speech, output: r.text, tokens: r.usage.tokens, cost: r.usage.cost });
     question = r.text;
     if (!question) return send(chatId, "I couldn't hear that. Try again or type it.");
     await send(chatId, `🎙 "${question}"`);
@@ -75,6 +109,5 @@ async function handle(m: Msg) {
   if (!question) return send(chatId, HELP);
   if (!can(user, "agent")) return send(chatId, "The AI helper is not on for your role. Try /today.");
   await tg("sendChatAction", { chat_id: chatId, action: "typing" }).catch(() => {});
-  const r = await ask(user, [{ role: "user", content: question }], "telegram");
-  return send(chatId, r.text);
+  return reply(chatId, await ask(user, question, "telegram"));
 }

@@ -5,3 +5,5 @@ export * from "./format";
 export * from "./form";
 export * from "./folders";
 export * from "./schemas";
+export * from "./theme";
+export * from "./reminders";

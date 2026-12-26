@@ -1,18 +1,18 @@
 {
   "expo": {
-    "name": "BuildDiary",
-    "slug": "build-diary",
+    "name": "Site Diary",
+    "slug": "site-diary",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.builddiary.app",
+      "bundleIdentifier": "com.sitediary.app",
       "infoPlist": {
         "NSCameraUsageDescription": "Take site photos and videos.",
         "NSMicrophoneUsageDescription": "Record sound with site videos.",
-        "NSLocationWhenInUseUsageDescription": "Tag photos and attendance with where they were taken.",
+        "NSLocationWhenInUseUsageDescription": "Tag photos and attendance with where they were taken, and remind you at a place.",
         "NSBluetoothAlwaysUsageDescription": "Find the site beacon to confirm you are at site.",
         "NSPhotoLibraryUsageDescription": "Choose site photos and videos to upload.",
         "NSMotionUsageDescription": "Compass and spirit level tools.",
@@ -25,15 +25,16 @@
         "foregroundImage": "./assets/android-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.builddiary.app",
+      "package": "com.sitediary.app",
       "permissions": [
         "android.permission.CAMERA",
         "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.BLUETOOTH_SCAN",
-        "android.permission.BLUETOOTH_CONNECT"
+        "android.permission.BLUETOOTH_CONNECT",
+        "android.permission.SCHEDULE_EXACT_ALARM"
       ]
     },
-    "scheme": "builddiary",
+    "scheme": "sitediary",
     "plugins": [
       "expo-router",
       "expo-secure-store",
@@ -59,7 +60,10 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Tag photos and attendance with where they were taken."
+          "locationWhenInUsePermission": "Tag photos and attendance with where they were taken, and remind you at a place.",
+          "locationAlwaysAndWhenInUsePermission": "Remind you when you reach or leave a place, like the site, even when the app is closed.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": false
         }
       ],
       [

@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./editor": "./src/editor.tsx"
+    "./editor": "./src/editor.tsx",
+    "./plan": "./src/plan.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -16,13 +17,16 @@
     "@modelcontextprotocol/server": "^2.4.0",
     "@pascal-app/core": "1.1.6",
     "@pascal-app/editor": "1.1.6",
+    "@pascal-app/ifc-converter": "1.1.6",
     "@pascal-app/mcp": "1.1.6",
     "@pascal-app/nodes": "1.1.6",
     "@pascal-app/viewer": "1.1.6",
     "@react-three/drei": "^10",
     "@react-three/fiber": "^9",
     "@site/ai": "workspace:*",
+    "dxf-parser": "1.1.2",
     "lucide-react": "^1",
+    "web-ifc": "0.0.78",
     "zod": "^4.6.7",
     "zustand": "^5"
   },

@@ -1,7 +1,8 @@
 import type { User } from "@site/db";
 import { can } from "@site/shared";
-import { getToday, getStages, getDues, dayNumber, purchasesWaiting, inboxCount } from "./queries";
+import { getToday, getStages, getDues, dayNumber } from "./queries";
 import { getWeather } from "./weather";
+import { findGaps } from "./gaps";
 import { inr, fmtDate } from "@site/shared";
 
 /** The day in a few lines, for /today on Telegram and the evening message. Money lines only for people who may see money. */
@@ -17,8 +18,8 @@ export async function daySummary(user: User) {
   out.push(`\n👷 On site: ${td.present.length}${td.present.length ? ` (${td.present.map((p) => p.name).join(", ")})` : ""}`);
   if (td.openIssues.length) out.push(`⚠️ Open problems: ${td.openIssues.length}${td.openIssues.some((i) => i.severity === "high") ? ` — urgent: ${td.openIssues.filter((i) => i.severity === "high").map((i) => i.title).join("; ")}` : ""}`);
   if (w?.days[1]) out.push(`🌦 Tomorrow: ${w.days[1].label}, ${w.days[1].min}–${w.days[1].max}°C, rain ${w.days[1].rainChance}%`);
-  if (can(user, "review")) { const n = await inboxCount(); if (n) out.push(`📥 ${n} upload${n > 1 ? "s" : ""} to check in the app`); }
-  if (can(user, "purchases.approve")) { const p = (await purchasesWaiting()).filter((x) => x.status === "requested"); if (p.length) out.push(`🛒 ${p.length} material request${p.length > 1 ? "s" : ""} to approve`); }
+  const gaps = await findGaps(user);
+  if (gaps.length) out.push(`\n📌 Pending:\n${gaps.slice(0, 8).map((g) => `• ${g.what}`).join("\n")}${gaps.length > 8 ? `\n• and ${gaps.length - 8} more` : ""}`);
   if (can(user, "money")) { const owed = (await getDues()).filter((d) => d.owed > 0).reduce((a, d) => a + d.owed, 0); if (owed) out.push(`💰 Owe dealers: ${inr(owed)}`); }
   return out.join("\n");
 }

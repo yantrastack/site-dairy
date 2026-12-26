@@ -19,7 +19,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
     <div className="brand-login">
       <form action={signIn} className="box form">
         <div>
-          <h1>BuildDiary</h1>
+          <h1>Site Diary</h1>
           <p className="lead">Our house build. ఇంటి నిర్మాణం.</p>
         </div>
         {error && <div className="err" role="alert">{error}</div>}

@@ -13,7 +13,7 @@ export default function Add() {
   const [files, setFiles] = useState<LocalFile[]>([]);
   const [folder, setFolder] = useState<string>("photos");
   const [title, setTitle] = useState("");
-  const folders = FOLDERS.filter((f) => f.id !== "camera").map((f) => [f.id, f.label] as [string, string]);
+  const folders = FOLDERS.filter((f) => f.id !== "camera" && f.id !== "chat").map((f) => [f.id, f.label] as [string, string]);
 
   async function take(src: "camera" | "video" | "gallery" | "file") {
     try {

@@ -16,6 +16,6 @@ describe("toolsFor", () => {
     expect(toolsFor(u("family", true)).map((t) => t.name)).not.toContain("spend_summary");
   });
   it("gives the owner every tool", () => {
-    expect(toolsFor(u("owner")).map((t) => t.name)).toEqual(expect.arrayContaining(["dealer_dues", "search_bills", "quotes", "request_material"]));
+    expect(toolsFor(u("owner")).map((t) => t.name)).toEqual(expect.arrayContaining(["dealer_dues", "search_bills", "quotes", "account", "advances_given", "pending"]));
   });
 });

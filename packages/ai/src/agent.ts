@@ -1,4 +1,4 @@
-import { chat, type Message, type Usage } from "./openrouter";
+import { chat, type Message, type ToolCall, type Usage } from "./openrouter";
 
 /** A capability an agent may use. Features register these; the agent only gets the tools the user is allowed. */
 export type Tool = {
@@ -6,14 +6,6 @@ export type Tool = {
   description: string;
   parameters: Record<string, unknown>; // JSON Schema
   run: (args: Record<string, unknown>) => Promise<unknown>;
-};
-
-/** An agent = instructions + allowed tools + which model setting to use. */
-export type AgentDef = {
-  name: string;
-  instructions: (ctx: { userName: string; locale: string; today: string }) => string;
-  model: "chat" | "vision" | "speech";
-  tools: string[];
 };
 
 export type AgentResult = Usage & { text: string; toolsUsed: string[] };
@@ -25,6 +17,10 @@ export async function runAgent(opts: {
   messages: Message[];
   tools: Tool[];
   maxSteps?: number;
+  /** Run the calls of one step at the same time. Only for tools whose order does not matter. */
+  parallel?: boolean;
+  /** Sees every tool result, before it is shortened for the model. */
+  onTool?: (name: string, out: unknown) => void;
   fetchImpl?: typeof fetch;
 }): Promise<AgentResult> {
   const convo: Message[] = [{ role: "system", content: opts.system }, ...opts.messages];
@@ -38,7 +34,7 @@ export async function runAgent(opts: {
     convo.push({ role: "assistant", content: message.content, tool_calls: message.tool_calls });
     if (!message.tool_calls?.length) return { ...total, text: message.content ?? "" };
 
-    for (const call of message.tool_calls) {
+    const run = async (call: ToolCall) => {
       const tool = opts.tools.find((t) => t.name === call.function.name);
       let out: unknown;
       try {
@@ -46,9 +42,12 @@ export async function runAgent(opts: {
       } catch (e) {
         out = { error: e instanceof Error ? e.message : String(e) };
       }
-      total.toolsUsed.push(call.function.name);
-      convo.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(out).slice(0, 20000) });
-    }
+      opts.onTool?.(call.function.name, out);
+      return { role: "tool" as const, tool_call_id: call.id, content: (JSON.stringify(out) ?? "null").slice(0, 20000) };
+    };
+    total.toolsUsed.push(...message.tool_calls.map((c) => c.function.name));
+    if (opts.parallel) convo.push(...await Promise.all(message.tool_calls.map(run)));
+    else for (const call of message.tool_calls) convo.push(await run(call));
   }
   return { ...total, text: "I couldn't finish that in a few steps. Try a narrower question." };
 }

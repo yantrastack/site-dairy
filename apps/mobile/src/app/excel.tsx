@@ -8,7 +8,8 @@ import * as XLSX from "xlsx";
 import { signed } from "../lib/files";
 import { enqueue, keepLocal } from "../lib/outbox";
 import { useSession } from "../lib/session";
-import { Btn, C, Card, Choice, Err, H, Screen, T } from "../ui";
+import { useC } from "../theme";
+import { Btn, Card, Choice, Err, H, Screen, T } from "../ui";
 
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 const MAX_ROWS = 300, MAX_COLS = 20;
@@ -18,6 +19,7 @@ const MAX_ROWS = 300, MAX_COLS = 20;
  * shortcut: values only; formulas show their last result and formatting is kept by SheetJS but not editable here. Use desktop Excel for layout work.
  */
 export default function Excel() {
+  const C = useC();
   const { key } = useLocalSearchParams<{ key?: string }>();
   const { can } = useSession();
   const [wb, setWb] = useState<XLSX.WorkBook | null>(null);
@@ -83,7 +85,7 @@ export default function Excel() {
         <Btn label="Open from phone" onPress={openLocal} /><Btn kind="plain" label="New blank sheet" onPress={blank} /></Card>}
       {wb && <>
         {wb.SheetNames.length > 1 && <Choice value={sheet} options={wb.SheetNames.map((n) => [n, n] as [string, string])} onChange={setSheet} />}
-        <ScrollView horizontal style={{ backgroundColor: "#fff", borderRadius: 12 }}>
+        <ScrollView horizontal style={{ backgroundColor: C.card, borderRadius: 12 }}>
           <View>
             <View style={{ flexDirection: "row" }}>{Array.from({ length: cols }, (_, c) => <T key={c} mute>{"      " + XLSX.utils.encode_col(c) + "       "}</T>)}</View>
             {Array.from({ length: rows }, (_, r) => (

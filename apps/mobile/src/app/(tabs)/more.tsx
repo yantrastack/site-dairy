@@ -11,6 +11,7 @@ const LINKS: { href: string; label: string; perm?: Perm }[] = [
   { href: "/daily", label: "Daily updates", perm: "daily.view" },
   { href: "/issues", label: "Problems", perm: "issues.view" },
   { href: "/purchases", label: "Purchases", perm: "purchases.view" },
+  { href: "/reminders", label: "Reminders" },
   { href: "/inbox", label: "Inbox", perm: "review" },
   { href: "/docs", label: "Docs", perm: "docs.view" },
   { href: "/excel", label: "Excel sheets", perm: "docs.view" },

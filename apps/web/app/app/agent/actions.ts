@@ -1,12 +1,12 @@
 "use server";
-import type { Message } from "@site/ai";
+import { can } from "@site/shared";
 import { requireUser } from "@/lib/auth";
-import { ask } from "@/lib/agent";
+import { saveUpload, UploadError } from "@/lib/upload";
 
-export type Turn = { role: "user" | "assistant"; text: string };
-
-export async function askHelper(history: Turn[]) {
+/** A file picked in the chat. It is stored now and read when the message is sent. */
+export async function attach(fd: FormData): Promise<{ id: number; title: string } | { error: string }> {
   const user = await requireUser("agent");
-  const messages: Message[] = history.slice(-12).map((t) => ({ role: t.role, content: String(t.text).slice(0, 4000) }) as Message);
-  return ask(user, messages, "web");
+  if (!can(user, "docs.upload")) return { error: "You are not allowed to add files." };
+  try { const d = await saveUpload(user, fd.get("file") as File, "chat"); return { id: d.id, title: d.title }; }
+  catch (e) { if (e instanceof UploadError) return { error: e.message }; throw e; }
 }

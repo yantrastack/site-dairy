@@ -1,7 +1,10 @@
-export const LEDGER_KINDS = ["purchase", "payment", "return", "credit_note"] as const;
+export const LEDGER_KINDS = ["purchase", "payment", "advance", "return", "credit_note"] as const;
 export type LedgerKind = (typeof LEDGER_KINDS)[number];
 
-/** What we owe a dealer: purchases minus payments, returns and credit notes. Negative = dealer owes us (advance). */
+/** Money that left our hands: a payment for something bought, or an advance given before the bill or the work. */
+export const isPaid = (kind: string) => kind === "payment" || kind === "advance";
+
+/** What we owe a dealer: purchases minus payments, advances, returns and credit notes. Negative = dealer owes us (advance not yet used up). */
 export function balance(entries: { kind: string; amount: number }[]) {
   return entries.reduce((s, e) => s + (e.kind === "purchase" ? e.amount : -e.amount), 0);
 }

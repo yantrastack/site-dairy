@@ -7,7 +7,8 @@ import { MeasurementInput } from "@site/shared";
 import { api } from "../lib/api";
 import { enqueue } from "../lib/outbox";
 import { useSession } from "../lib/session";
-import { Btn, C, Card, Choice, Err, Field, H, Row, Screen, T } from "../ui";
+import { useC } from "../theme";
+import { Btn, Card, Choice, Err, Field, H, Row, Screen, T } from "../ui";
 
 const DIRS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 
@@ -27,6 +28,7 @@ export default function Tools() {
 }
 
 function Compass() {
+  const C = useC();
   const [deg, setDeg] = useState<number | null>(null);
   useEffect(() => {
     Magnetometer.setUpdateInterval(200);
@@ -43,13 +45,14 @@ function Compass() {
 }
 
 function Level() {
+  const C = useC();
   const [a, setA] = useState({ x: 0, y: 0 });
   useEffect(() => { Accelerometer.setUpdateInterval(100); const sub = Accelerometer.addListener(({ x, y, z }) => setA({ x: (Math.atan2(x, Math.hypot(y, z)) * 180) / Math.PI, y: (Math.atan2(y, Math.hypot(x, z)) * 180) / Math.PI })); return () => sub.remove(); }, []);
   const flat = Math.abs(a.x) < 0.5 && Math.abs(a.y) < 0.5;
   return (
     <Card style={{ alignItems: "center" }}>
       <View style={{ width: 200, height: 200, borderRadius: 100, borderWidth: 2, borderColor: flat ? C.ok : C.line, alignItems: "center", justifyContent: "center" }}>
-        <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: flat ? C.ok : C.yellow, transform: [{ translateX: Math.max(-86, Math.min(86, -a.x * 8)) }, { translateY: Math.max(-86, Math.min(86, a.y * 8)) }] }} />
+        <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: flat ? C.ok : C.hivis, transform: [{ translateX: Math.max(-86, Math.min(86, -a.x * 8)) }, { translateY: Math.max(-86, Math.min(86, a.y * 8)) }] }} />
       </View>
       <H>{flat ? "Level ✓" : `${Math.abs(a.x).toFixed(1)}° × ${Math.abs(a.y).toFixed(1)}°`}</H>
       <T mute>Lay the phone on the surface (sill, slab, tile). A phone level is good to about half a degree: check with a real level before plastering.</T>

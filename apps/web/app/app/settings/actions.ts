@@ -6,7 +6,8 @@ import { revalidatePath } from "next/cache";
 import { db, users, sessions, siteDevices, eq, and, ne } from "@site/db";
 import { createDevice } from "@/lib/devices";
 import { requireUser, hashPassword, normalisePhone } from "@/lib/auth";
-import { setSetting } from "@/lib/settings";
+import { setSetting, AI_JOBS } from "@/lib/settings";
+import { parseSpot, parseTheme } from "@site/shared";
 import { isRole, ROLE_DEFAULTS } from "@site/shared";
 import { str, opt } from "@/lib/ctx";
 import { isYmd } from "@site/shared";
@@ -21,9 +22,15 @@ export async function saveAI(fd: FormData) {
   const key = str(fd, "openrouter_key");
   if (key) await setSetting("openrouter_key", key);
   if (fd.get("clear_key") === "1") await setSetting("openrouter_key", null);
-  for (const k of ["model_chat", "model_vision", "model_speech"]) {
+  const url = str(fd, "ai_url").replace(/\/+$/, "");
+  if (url && !/^https?:\/\/[^\s]+$/.test(url)) back("ai", "The AI address must start with http:// or https://.", true);
+  await setSetting("ai_url", url || null);
+  const limit = str(fd, "ai_limit"), dollars = Number(limit);
+  if (limit && !(dollars >= 0 && dollars <= 1000)) back("ai", "The monthly limit must be a number of dollars, like 5.", true);
+  await setSetting("ai_limit", limit ? String(dollars) : null);
+  for (const k of AI_JOBS.map((j) => `model_${j}`)) {
     const v = str(fd, k);
-    if (v && !MODEL.test(v)) back("ai", `“${v}” is not an OpenRouter model id (like anthropic/claude-haiku-5.5).`, true);
+    if (v && !(url ? /^[\w./:-]+$/ : MODEL).test(v)) back("ai", `“${v}” is not an OpenRouter model id (like anthropic/claude-haiku-5.5).`, true);
     await setSetting(k, v || null);
   }
   await setSetting("web_search", fd.get("web_search") === "1" ? "1" : null);
@@ -42,7 +49,7 @@ export async function saveTelegram(fd: FormData) {
   if (!base.startsWith("https://")) back("telegram", "Telegram needs an https address. Set APP_URL after you deploy, then connect again.", true);
   const secret = crypto.randomBytes(24).toString("hex");
   try {
-    await tg("setWebhook", { url: `${base}/api/telegram`, secret_token: secret, allowed_updates: ["message"], drop_pending_updates: true }, token);
+    await tg("setWebhook", { url: `${base}/api/telegram`, secret_token: secret, allowed_updates: ["message", "callback_query"], drop_pending_updates: true }, token);
     await tg("setMyCommands", { commands: [{ command: "today", description: "Today's site status" }, { command: "dues", description: "What we owe dealers" }, { command: "help", description: "How to use the bot" }] }, token);
   } catch (e) { back("telegram", e instanceof Error ? e.message : "Could not set the webhook.", true); }
   await setSetting("telegram_token", token);
@@ -54,7 +61,9 @@ export async function saveTelegram(fd: FormData) {
 
 export async function saveProject(fd: FormData) {
   await requireUser("settings");
-  const d = str(fd, "start_date");
+  const d = str(fd, "start_date"), site = str(fd, "site_location");
+  if (site && !parseSpot(site)) back("project", "Write the site location as two numbers, like 17.97840, 79.59410.", true);
+  await setSetting("site_location", site || null);
   await setSetting("start_date", isYmd(d) ? d : null);
   revalidatePath("/app", "layout");
   back("project");
@@ -128,4 +137,14 @@ export async function signOutPhone(fd: FormData) {
   await db.delete(sessions).where(and(eq(sessions.id, str(fd, "sid")), eq(sessions.client, "app")));
   await audit(user.id, "revoke", "session", null);
   back("phones");
+}
+
+export async function saveTheme(fd: FormData) {
+  const user = await requireUser("settings");
+  const reset = fd.get("reset") === "1";
+  const theme = parseTheme(Object.fromEntries(fd));
+  await setSetting("theme", reset ? null : JSON.stringify(theme));
+  await audit(user.id, "update", "settings", null, { section: "theme", ...(reset ? { reset: true } : theme) });
+  revalidatePath("/", "layout");
+  redirect(`/app/settings/theme?ok=${encodeURIComponent(reset ? "Back to the default theme." : "Theme saved for the website and the app.")}`);
 }
